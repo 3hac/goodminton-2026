@@ -148,7 +148,7 @@
   const groups = [
     ['Vòng 1', [[1,1],[2,2],[3,3],[4,4]]],
     ['Vòng 2', [[5,1,[1,2],'Nhóm 1–0'],[6,2,[-1,-2],'Nhóm 0–1','Loại · 0–2','loss'],
-      [8,3,[-3,-4],'Nhóm 0–1','Loại · 0–2','loss'],[7,4,[3,4],'Nhóm 1–0']]],
+      [7,3,[3,4],'Nhóm 1–0'],[8,4,[-3,-4],'Nhóm 0–1','Loại · 0–2','loss']]],
     ['Vòng 3', [[9,2,[-5,8],'Nhóm 1–1','Loại · 1–2'],[10,3,[-7,6],'Nhóm 1–1','Loại · 1–2']]],
     ['Bán kết', [[11,1,[5,10]],[12,4,[7,9]]]],
     ['Chung kết', [[14,2,[11,12],'Chung kết','Vô địch','final'],[13,3,[-11,-12],'Tranh hạng 3','Hạng 3','bronze']]]
@@ -260,24 +260,28 @@
     if (!lines.getClientRects().length) return;
     const bounds = lines.getBoundingClientRect();
     const edges = [];
+    const columns = [...board.querySelectorAll('.gm-stack')].map(stack => stack.getBoundingClientRect().left - bounds.left);
     for (const [id, match] of matches) {
       match.sources?.forEach((source, side) => {
         const previous = matches.get(Math.abs(source));
         const originRow = previous.rows[source > 0 ? 0 : 1].getBoundingClientRect();
         const targetRow = match.rows[side].getBoundingClientRect();
+        const x1 = previous.card.getBoundingClientRect().right - bounds.left;
         edges.push({
           source,
-          x1: previous.card.getBoundingClientRect().right - bounds.left,
+          x1,
           x2: match.card.getBoundingClientRect().left - bounds.left,
+          // Bend in the gap right after the source, so edges that skip a round run along the target row instead of through cards.
+          gutter: Math.min(...columns.filter(x => x > x1)),
           y1: originRow.top + originRow.height / 2 - bounds.top,
           y2: targetRow.top + targetRow.height / 2 - bounds.top
         });
       });
     }
-    // Edges entering the same column share one gutter.
+    // Edges leaving into the same gap share one gutter.
     const gutters = new Map();
     for (const edge of edges) {
-      const key = Math.round(edge.x2);
+      const key = Math.round(edge.gutter);
       if (!gutters.has(key)) gutters.set(key, []);
       gutters.get(key).push(edge);
     }
@@ -301,7 +305,7 @@
         edge.lane = lane;
       }
       const left = Math.max(...group.map(edge => edge.x1)) + 4;
-      const right = group[0].x2 - 10;
+      const right = group[0].gutter - 10;
       for (const edge of group) {
         edge.bend = edge.lane === undefined ? right
           : left + (right - left) * (edge.lane + 1) / (lanes.length + 1);
