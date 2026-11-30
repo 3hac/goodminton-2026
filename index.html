@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodminton 2026 · Sơ đồ thi đấu</title>
+</head>
+<body>
+<main id="goodminton-2026">
+  <header class="gm-hero">
+    <p>SƠ ĐỒ THI ĐẤU CẦU LÔNG</p>
+    <h1>GOODMINTON <span>2026</span></h1>
+    <p class="gm-meta">8 đội <span>·</span> 14 trận</p>
+  </header>
+  <div class="gm-content">
+    <div class="gm-toolbar">
+      <p>Điền tên đội ở Vòng 1. Đội tự chuyển nhánh sau khi bạn nhập tỉ số.</p>
+      <div class="gm-legend" role="group" aria-label="Mũi tên trên sơ đồ">
+        <button type="button" data-route="win" aria-pressed="true">Nhánh thắng</button>
+        <button type="button" data-route="loss" aria-pressed="false">Nhánh thua</button>
+        <button type="button" data-route="match" aria-pressed="false">Theo trận</button>
+      </div>
+      <p class="gm-route-help" hidden>Chọn tên một trận để xem các mũi tên nối với trận đó.</p>
+    </div>
+    <div class="gm-board" data-route="win">
+      <svg class="gm-lines" aria-hidden="true"></svg>
+    </div>
+    <footer class="gm-rule">Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. Hai đội thua bán kết tranh hạng 3.</footer>
+  </div>
+</main>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #142741; background: #e8f0f5; font: 15px/1.4 "Segoe UI", Arial, sans-serif; }
+  #goodminton-2026 {
+    --gm-win: #117861;
+    --gm-loss: #bd3c65;
+    --gm-bronze: #9a4f2a;
+    --gm-gold: #a87518;
+    --gm-gap: clamp(24px, 3.4vw, 58px);
+    max-width: 1660px;
+    margin: clamp(0px, 2vw, 32px) auto;
+    background: #f3f8fb;
+    box-shadow: 0 16px 54px #203d561a;
+    overflow: hidden;
+  }
+  .gm-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(25px, 3vw, 44px) clamp(20px, 4vw, 62px);
+    border-top: 6px solid #ffcc67;
+    color: #fff;
+    background: linear-gradient(114deg, #101f39 12%, #173759 70%, #1b5770);
+  }
+  .gm-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -40% -2% -40% auto;
+    width: min(45%, 570px);
+    transform: skewX(-29deg);
+    border-inline: 1px solid #ffffff48;
+    background:
+      linear-gradient(90deg, transparent 24%, #ffffff50 24% calc(24% + 1px), transparent calc(24% + 1px) 74%, #ffffff50 74% calc(74% + 1px), transparent calc(74% + 1px)),
+      repeating-linear-gradient(0deg, transparent 0 52px, #ffffff50 52px 53px),
+      linear-gradient(120deg, #5ab9ca15, #ffcf7038);
+  }
+  .gm-hero p { position: relative; margin: 0; color: #d2e1f1; font-weight: 650; letter-spacing: .15em; font-size: .76rem; }
+  .gm-hero h1 { position: relative; margin: .23em 0 .18em; font-size: clamp(1.9rem, 5.4vw, 5rem); line-height: 1; font-weight: 900; letter-spacing: -.045em; }
+  .gm-hero h1 span, .gm-meta span { color: #ffcc67; }
+  .gm-hero .gm-meta { letter-spacing: .035em; font-size: .95rem; }
+  .gm-meta span { margin-inline: .42rem; }
+  .gm-content { padding: 0 clamp(16px, 3.5vw, 54px) 20px; }
+  .gm-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem 1.25rem; padding: 17px 0; border-bottom: 1px solid #d7e4ee; }
+  .gm-toolbar p, .gm-legend { margin: 0; color: #486278; font-size: .83rem; }
+  .gm-legend { display: flex; flex-wrap: wrap; gap: 4px; }
+  .gm-legend button { padding: 5px 9px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #486278; font: inherit; font-weight: 650; cursor: pointer; }
+  .gm-legend button:hover { background: #e8f0f6; }
+  .gm-legend button[aria-pressed="true"] { border-color: #bfd2e2; background: #fff; color: #142741; }
+  .gm-legend [data-route="win"]::before, .gm-legend [data-route="loss"]::before { content: ""; display: inline-block; width: 1rem; margin-right: .4rem; vertical-align: middle; border-top: 2px solid var(--gm-win); }
+  .gm-legend [data-route="loss"]::before { border-top: 2px dashed var(--gm-loss); }
+  .gm-route-help { flex-basis: 100%; }
+  .gm-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gm-gap); padding-top: 21px; }
+  .gm-round { min-width: 0; position: relative; }
+  .gm-round h2 { margin: 0 0 13px; padding: 0 0 8px; border-bottom: 2px solid #bfd2e2; font-size: .86rem; font-weight: 800; text-transform: uppercase; letter-spacing: .085em; }
+  .gm-stack { display: grid; gap: 12px; }
+  .gm-match {
+    --gm-accent: var(--gm-win);
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid #d5e2ec;
+    border-left: 3px solid var(--gm-accent);
+    border-radius: 9px;
+    background: #fff;
+    box-shadow: 0 3px 9px #183e6510;
+  }
+  .gm-match[data-kind="loss"] { --gm-accent: var(--gm-loss); }
+  .gm-match[data-kind="final"] { --gm-accent: var(--gm-gold); }
+  .gm-match[data-kind="bronze"] { --gm-accent: var(--gm-bronze); }
+  .gm-match:focus-within { box-shadow: 0 0 0 2px #67a8c546; }
+  .gm-title { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; margin-bottom: 6px; color: #142741; font-size: .92rem; font-weight: 800; }
+  .gm-match-link { display: none; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .gm-board[data-route="match"] .gm-match-link { display: inline; }
+  .gm-board[data-route="match"] .gm-match-name { display: none; }
+  .gm-board[data-route="match"] .gm-match[data-selected="true"] { box-shadow: 0 0 0 2px #267da4; }
+  .gm-group { font-size: .69rem; font-weight: 650; color: var(--gm-accent); }
+  .gm-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.35rem; gap: 5px; align-items: center; }
+  .gm-row + .gm-row { margin-top: 4px; }
+  .gm-row input {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    height: 32px;
+    padding: 4px 6px;
+    border: 1px solid #b8cddd;
+    border-radius: 5px;
+    background: #f7fafc;
+    color: #142741;
+    font: inherit;
+    font-size: .85rem;
+  }
+  .gm-row input::placeholder { color: #567087; opacity: 1; }
+  .gm-row input:focus-visible { outline: 2px solid #267da4; outline-offset: 1px; }
+  .gm-row .gm-score { padding-inline: 1px; text-align: center; background: #eaf3fa; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .gm-row .gm-score:disabled { border-color: #e2eaf1; background: #f0f4f7; }
+  .gm-row[data-winner="true"] .gm-score { background: #dff5e9; color: #08614c; border-color: #9acfb8; }
+  .gm-row[data-winner="true"] .gm-participant { color: #08614c; font-weight: 750; }
+  .gm-team { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+  .gm-team[data-pending="true"] { color: #536b82; }
+  .gm-result { display: block; margin-top: 7px; padding: 3px 6px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .71rem; font-weight: 700; }
+  .gm-result:empty { display: none; }
+  .gm-result[data-award="out"], .gm-result[data-tied="true"] { color: #932348; background: #fbe7ee; }
+  .gm-result[data-award="place"] { color: #5c3a09; background: #ffe09a; text-align: center; }
+  .gm-match[data-kind="bronze"] .gm-result[data-award="place"] { color: #783d23; background: #f7e4d7; }
+  .gm-rule { margin-top: 20px; padding-top: 12px; border-top: 1px solid #d7e4ee; color: #486278; font-size: .82rem; }
+  .gm-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gm-lines .gm-edge { display: none; color: var(--gm-win); }
+  .gm-lines .gm-edge[data-kind="loss"] { color: var(--gm-loss); }
+  .gm-board[data-route="win"] .gm-edge[data-kind="win"],
+  .gm-board[data-route="loss"] .gm-edge[data-kind="loss"],
+  .gm-board[data-route="match"] .gm-edge[data-related="true"] { display: inline; }
+  @media (min-width: 900px) {
+    .gm-stack { grid-template-rows: repeat(4, minmax(150px, auto)); gap: 0; }
+    .gm-match { align-self: start; grid-row: var(--gm-row); }
+    .gm-round:nth-of-type(3) .gm-stack { padding-top: 28px; }
+    .gm-round:nth-of-type(5) .gm-stack { padding-top: 42px; }
+  }
+  @media (max-width: 899px) {
+    .gm-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 21px; }
+    .gm-lines { display: none; }
+    .gm-legend, .gm-toolbar .gm-route-help, .gm-board[data-route="match"] .gm-match-link { display: none; }
+    .gm-board[data-route="match"] .gm-match-name { display: inline; }
+  }
+  @media (pointer: coarse) {
+    .gm-row input { min-height: 44px; font-size: 1rem; }
+    .gm-row { grid-template-columns: minmax(0, 1fr) 44px; }
+    @media (min-width: 900px) {
+      .gm-stack { grid-template-rows: repeat(4, minmax(174px, auto)); }
+    }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('goodminton-2026');
+  const board = root.querySelector('.gm-board');
+  const lines = root.querySelector('.gm-lines');
+  const groups = [
+    ['Vòng 1', [[1,1],[2,2],[3,3],[4,4]]],
+    ['Vòng 2', [[5,1,[1,2],'Nhóm 1–0'],[6,2,[-1,-2],'Nhóm 0–1','Loại · 0–2','loss'],
+      [8,3,[-3,-4],'Nhóm 0–1','Loại · 0–2','loss'],[7,4,[3,4],'Nhóm 1–0']]],
+    ['Vòng 3', [[9,2,[-5,8],'Nhóm 1–1','Loại · 1–2'],[10,3,[-7,6],'Nhóm 1–1','Loại · 1–2']]],
+    ['Bán kết', [[11,1,[5,10]],[12,4,[7,9]]]],
+    ['Chung kết', [[13,2,[11,12],'','Vô địch','final'],[14,3,[-11,-12],'Tranh hạng 3','Hạng 3','bronze']]]
+  ];
+  const matches = new Map();
+  const routeButtons = root.querySelectorAll('.gm-legend button');
+  const routeHelp = root.querySelector('.gm-route-help');
+  let selectedMatch = 1;
+  const names = Array(8).fill('');
+  let scores = {};
+  function element(tag, className, label) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (label) node.textContent = label;
+    return node;
+  }
+  for (const [round, fixtures] of groups) {
+    const section = element('section', 'gm-round');
+    const stack = element('div', 'gm-stack');
+    section.append(element('h2', '', round), stack);
+    board.append(section);
+    for (const [id, position, sources, group, award, kind] of fixtures) {
+      const card = element('div', 'gm-match');
+      card.style.setProperty('--gm-row', position);
+      if (kind) card.dataset.kind = kind;
+      const heading = element('strong', 'gm-title');
+      const matchButton = element('button', 'gm-match-link', 'Trận ' + id);
+      matchButton.type = 'button';
+      matchButton.addEventListener('click', () => {
+        selectedMatch = id;
+        updateRoute();
+      });
+      heading.append(element('span', 'gm-match-name', 'Trận ' + id), matchButton);
+      if (group) heading.append(element('span', 'gm-group', group));
+      card.append(heading);
+      const teams = [];
+      const fields = [];
+      const rows = [];
+      for (let side = 0; side < 2; side++) {
+        const row = element('div', 'gm-row');
+        const slot = (id - 1) * 2 + side;
+        const team = sources ? element('span', 'gm-team gm-participant') : element('input', 'gm-participant');
+        if (!sources) {
+          team.placeholder = 'Đội ' + (slot + 1);
+          team.setAttribute('aria-label', 'Tên đội ' + (slot + 1));
+          team.maxLength = 60;
+          team.addEventListener('input', () => {
+            names[slot] = team.value;
+            refresh();
+            save();
+          });
+        }
+        const field = element('input', 'gm-score');
+        field.inputMode = 'numeric';
+        field.maxLength = 3;
+        field.placeholder = '–';
+        field.setAttribute('aria-label', 'Tỉ số trận ' + id + ', đội ' + (side + 1));
+        field.addEventListener('input', () => {
+          field.value = field.value.replace(/[^0-9]/g, '');
+          scores[id] = { pair: matches.get(id).pair, values: fields.map(input => input.value) };
+          refresh();
+          save();
+        });
+        fields.push(field);
+        teams.push(team);
+        rows.push(row);
+        row.append(team, field);
+        card.append(row);
+      }
+      const result = element('span', 'gm-result');
+      if (award) result.dataset.award = id < 13 ? 'out' : 'place';
+      result.setAttribute('aria-live', 'polite');
+      card.append(result);
+      stack.append(card);
+      matches.set(id, {card, sources, teams, fields, rows, result, award, matchButton});
+    }
+  }
+  function refresh() {
+    const outcomes = {};
+    for (const [id, match] of matches) {
+      const participants = match.sources
+        ? match.sources.map(source => outcomes[Math.abs(source)]?.[source > 0 ? 0 : 1])
+        : [(id - 1) * 2, (id - 1) * 2 + 1];
+      const ready = participants.every(slot => slot !== undefined && names[slot].trim());
+      match.pair = ready ? participants.join(',') : '';
+      if (scores[id]?.pair !== match.pair) delete scores[id];
+      const values = scores[id]?.values ?? ['', ''];
+      match.fields.forEach((field, side) => {
+        field.disabled = !ready;
+        if (field.value !== values[side]) field.value = values[side];
+        if (match.sources) {
+          const source = match.sources[side];
+          match.teams[side].textContent = participants[side] === undefined
+            ? (source > 0 ? 'Thắng trận ' : 'Thua trận ') + Math.abs(source)
+            : names[participants[side]].trim();
+          match.teams[side].dataset.pending = participants[side] === undefined;
+          match.teams[side].title = match.teams[side].textContent;
+        }
+      });
+      const complete = ready && values.every(value => value !== '');
+      const tied = complete && Number(values[0]) === Number(values[1]);
+      if (complete && !tied) {
+        outcomes[id] = Number(values[0]) > Number(values[1]) ? participants : [...participants].reverse();
+      }
+      match.rows.forEach((row, side) => {
+        row.dataset.winner = Boolean(outcomes[id] && outcomes[id][0] === participants[side]);
+      });
+      const awardSlot = outcomes[id]?.[id < 13 ? 1 : 0];
+      const label = tied ? 'Cần tỉ số phân thắng thua'
+        : match.award ? match.award + (awardSlot === undefined ? '' : ' · ' + names[awardSlot].trim()) : '';
+      if (match.result.textContent !== label) match.result.textContent = label;
+      match.result.title = label;
+      match.result.dataset.tied = tied;
+    }
+  }
+  function drawLines() {
+    lines.replaceChildren();
+    if (!lines.getClientRects().length) return;
+    const bounds = lines.getBoundingClientRect();
+    for (const [id, match] of matches) {
+      match.sources?.forEach((source, side) => {
+        const previous = matches.get(Math.abs(source));
+        const origin = previous.card.getBoundingClientRect();
+        const target = match.card.getBoundingClientRect();
+        const originRow = previous.rows[source > 0 ? 0 : 1].getBoundingClientRect();
+        const targetRow = match.rows[side].getBoundingClientRect();
+        const x1 = origin.right - bounds.left;
+        const x2 = target.left - bounds.left;
+        const y1 = originRow.top + originRow.height / 2 - bounds.top;
+        const y2 = targetRow.top + targetRow.height / 2 - bounds.top;
+        // Separate the shared gutters where two long winner paths overlap vertically.
+        const lane = source === 8 || source === 9 ? 0.42 : (source < 0 ? 0.22 : 0.58) + side * 0.22;
+        const bend = x2 - Math.min(x2 - x1, target.width * 0.3) * lane;
+        const svg = 'http://www.w3.org/2000/svg';
+        const edge = document.createElementNS(svg, 'g');
+        edge.classList.add('gm-edge');
+        edge.dataset.kind = source > 0 ? 'win' : 'loss';
+        edge.dataset.related = selectedMatch === Math.abs(source) || selectedMatch === id;
+        const path = document.createElementNS(svg, 'path');
+        path.setAttribute('d', `M ${x1 + 2} ${y1} H ${bend} V ${y2} H ${x2 - 7}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-width', '1.6');
+        if (source < 0) path.setAttribute('stroke-dasharray', '4 3');
+        const arrow = document.createElementNS(svg, 'path');
+        arrow.setAttribute('d', `M ${x2 - 8} ${y2 - 3.5} L ${x2 - 2} ${y2} L ${x2 - 8} ${y2 + 3.5} Z`);
+        arrow.setAttribute('fill', 'currentColor');
+        edge.append(path, arrow);
+        lines.append(edge);
+      });
+    }
+  }
+  function updateRoute() {
+    const mode = board.dataset.route;
+    routeButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.route === mode));
+    routeHelp.hidden = mode !== 'match';
+    for (const [id, match] of matches) {
+      match.card.dataset.selected = id === selectedMatch;
+      match.matchButton.setAttribute('aria-pressed', id === selectedMatch);
+    }
+    drawLines();
+  }
+  routeButtons.forEach(button => button.addEventListener('click', () => {
+    board.dataset.route = button.dataset.route;
+    updateRoute();
+  }));
+  function restore(state) {
+    if (Array.isArray(state?.names)) {
+      names.forEach((_, slot) => {
+        names[slot] = state.names[slot] ?? '';
+        matches.get(Math.floor(slot / 2) + 1).teams[slot % 2].value = names[slot];
+      });
+      scores = state.scores ?? {};
+    }
+    refresh();
+  }
+  function save() {
+    const state = {names: [...names], scores};
+    if (window.openai?.setWidgetState) {
+      window.openai.setWidgetState({privateContent: state}).catch(() => {});
+      return;
+    }
+    try { localStorage.setItem(root.id, JSON.stringify(state)); } catch {}
+  }
+  window.addEventListener('openai:set_globals', event => restore(event.detail.globals.widgetState?.privateContent));
+  let saved = window.openai?.widgetState?.privateContent;
+  if (!window.openai?.setWidgetState) {
+    try { saved = JSON.parse(localStorage.getItem(root.id)); } catch {}
+  }
+  restore(saved);
+  updateRoute();
+  const observer = new ResizeObserver(drawLines);
+  observer.observe(board);
+  matches.forEach(match => observer.observe(match.card));
+})();
+</script>
+</body>
+</html>
