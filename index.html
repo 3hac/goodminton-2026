@@ -48,7 +48,7 @@
     --gm-loss: #bd3c65;
     --gm-bronze: #9a4f2a;
     --gm-gold: #a87518;
-    --gm-gap: clamp(24px, 3.4vw, 58px);
+    --gm-gap: clamp(28px, 4.2vw, 72px);
     max-width: 1660px;
     margin: clamp(0px, 2vw, 32px) auto;
     background: #f3f8fb;
@@ -153,6 +153,12 @@
   .gm-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .gm-lines .gm-edge { color: var(--gm-win); }
   .gm-lines .gm-edge[data-kind="loss"] { color: var(--gm-loss); }
+  .gm-lines .gm-halo { stroke: #f7f9fc; }
+  .gm-lines .gm-edge { transition: opacity .15s; }
+  .gm-lines[data-focus] .gm-edge { opacity: .14; }
+  .gm-lines[data-focus] .gm-edge.is-active { opacity: 1; }
+  .gm-lines .gm-edge.is-active .gm-stroke { stroke-width: 2.6; }
+  .gm-match.is-linked { box-shadow: 0 0 0 2px #1d4fd855, 0 6px 16px #12305a14; }
   @media (min-width: 900px) {
     .gm-stack { grid-template-rows: repeat(4, minmax(150px, auto)); gap: 0; }
     .gm-match { align-self: start; grid-row: var(--gm-row); }
@@ -227,7 +233,7 @@
     ['Vòng 1', [[1,1],[2,2],[3,3],[4,4]]],
     ['Vòng 2', [[5,1,[1,2],'Nhóm 1–0'],[6,2,[-1,-2],'Nhóm 0–1','Loại · 0–2','loss'],
       [7,3,[3,4],'Nhóm 1–0'],[8,4,[-3,-4],'Nhóm 0–1','Loại · 0–2','loss']]],
-    ['Vòng 3', [[9,2,[-5,8],'Nhóm 1–1','Loại · 1–2'],[10,3,[-7,6],'Nhóm 1–1','Loại · 1–2']]],
+    ['Vòng 3', [[9,3,[-5,8],'Nhóm 1–1','Loại · 1–2'],[10,2,[-7,6],'Nhóm 1–1','Loại · 1–2']]],
     ['Bán kết', [[11,1,[5,10]],[12,4,[7,9]]]],
     ['Chung kết', [[14,2,[11,12],'Chung kết','Vô địch','final'],[13,3,[-11,-12],'Tranh hạng 3','Hạng 3','bronze']]]
   ];
@@ -349,6 +355,7 @@
         const x1 = previous.card.getBoundingClientRect().right - bounds.left;
         edges.push({
           source,
+          target: id,
           x1,
           x2: match.card.getBoundingClientRect().left - bounds.left,
           // Bend in the gap right after the source, so edges that skip a round run along the target row instead of through cards.
@@ -369,46 +376,112 @@
     for (const group of gutters.values()) {
       // Where one edge leaves on the row another edge arrives at, nudge them apart so the lines never merge.
       for (const edge of group) {
-        edge.start = group.some(other => other !== edge && near(other.y2, edge.y1)) ? edge.y1 - 4 : edge.y1;
-        edge.end = group.some(other => other !== edge && near(other.y1, edge.y2)) ? edge.y2 + 4 : edge.y2;
+        edge.start = group.some(other => other !== edge && near(other.y2, edge.y1)) ? edge.y1 - 5 : edge.y1;
+        edge.end = group.some(other => other !== edge && near(other.y1, edge.y2)) ? edge.y2 + 5 : edge.y2;
       }
-      // Give each vertical run its own lane wherever its span overlaps another one.
-      const lanes = [];
-      const vertical = group.filter(edge => !near(edge.start, edge.end))
-        .sort((a, b) => Math.min(a.start, a.end) - Math.min(b.start, b.end));
-      for (const edge of vertical) {
-        const top = Math.min(edge.start, edge.end) - 6;
-        const bottom = Math.max(edge.start, edge.end) + 6;
-        let lane = lanes.findIndex(spans => spans.every(([a, b]) => bottom < a || top > b));
-        if (lane < 0) lane = lanes.push([]) - 1;
-        lanes[lane].push([top, bottom]);
-        edge.lane = lane;
+      // Each vertical run gets its own lane. Try every lane order (a gap holds only a handful of runs)
+      // and keep the one with the fewest crossings, penalising horizontals that run end to end on almost
+      // the same row, which read as one line.
+      const vertical = group.filter(edge => !near(edge.start, edge.end));
+      const left = Math.max(...group.map(edge => edge.x1)) + 6;
+      const right = group[0].gutter - 12;
+      const laneX = i => left + (right - left) * (i + 1) / (vertical.length + 1);
+      const segments = edge => {
+        const bend = edge.bend ?? right;
+        return {
+          h: [[edge.start, edge.x1, bend], [edge.end, bend, edge.x2]],
+          v: near(edge.start, edge.end) ? null : [bend, Math.min(edge.start, edge.end), Math.max(edge.start, edge.end)]
+        };
+      };
+      const cost = () => {
+        let total = 0;
+        const parts = group.map(segments);
+        for (let i = 0; i < parts.length; i++) {
+          for (let j = 0; j < parts.length; j++) {
+            if (i === j) continue;
+            const v = parts[j].v;
+            for (const [y, xa, xb] of parts[i].h) {
+              if (v && y > v[1] + 1 && y < v[2] - 1 && v[0] > Math.min(xa, xb) + 1 && v[0] < Math.max(xa, xb) - 1) total += 1;
+              if (j > i) {
+                for (const [y2, xc, xd] of parts[j].h) {
+                  const gap = Math.max(Math.min(xa, xb), Math.min(xc, xd)) - Math.min(Math.max(xa, xb), Math.max(xc, xd));
+                  if (Math.abs(y - y2) < 14 && Math.abs(y - y2) > 0.5 && gap < 16) total += 0.6;
+                }
+              }
+            }
+          }
+        }
+        return total;
+      };
+      const permute = list => list.length <= 1 ? [list] : list.flatMap((item, i) => permute([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [item, ...rest]));
+      let best = vertical, bestCost = Infinity;
+      for (const order of vertical.length <= 6 ? permute(vertical) : [vertical]) {
+        order.forEach((edge, i) => { edge.bend = laneX(i); });
+        const total = cost();
+        if (total < bestCost - 1e-9) { bestCost = total; best = order; }
       }
-      const left = Math.max(...group.map(edge => edge.x1)) + 4;
-      const right = group[0].gutter - 10;
-      for (const edge of group) {
-        edge.bend = edge.lane === undefined ? right
-          : left + (right - left) * (edge.lane + 1) / (lanes.length + 1);
-      }
+      best.forEach((edge, i) => { edge.bend = laneX(i); });
+      for (const edge of group) if (edge.bend === undefined) edge.bend = right;
     }
     const svg = 'http://www.w3.org/2000/svg';
-    for (const {source, x1, x2, start, end, bend} of edges) {
-      const edge = document.createElementNS(svg, 'g');
-      edge.classList.add('gm-edge');
-      edge.dataset.kind = source > 0 ? 'win' : 'loss';
+    const pathFor = ({x1, x2, start, end, bend}) => {
+      const r = Math.min(7, Math.abs(end - start) / 2, bend - x1 - 2, x2 - 7 - bend);
+      if (r < 1) return `M ${x1 + 2} ${start} H ${bend} V ${end} H ${x2 - 7}`;
+      const dir = end > start ? 1 : -1;
+      return `M ${x1 + 2} ${start} H ${bend - r} Q ${bend} ${start} ${bend} ${start + dir * r}`
+        + ` V ${end - dir * r} Q ${bend} ${end} ${bend + r} ${end} H ${x2 - 7}`;
+    };
+    for (const edge of edges) {
+      const {source, target, x2, end} = edge;
+      const g = document.createElementNS(svg, 'g');
+      g.classList.add('gm-edge');
+      g.dataset.kind = source > 0 ? 'win' : 'loss';
+      g.dataset.from = Math.abs(source);
+      g.dataset.to = target;
+      const d = pathFor(edge);
+      const halo = document.createElementNS(svg, 'path');
+      halo.classList.add('gm-halo');
+      halo.setAttribute('d', d);
+      halo.setAttribute('fill', 'none');
+      halo.setAttribute('stroke-width', '6');
       const path = document.createElementNS(svg, 'path');
-      path.setAttribute('d', `M ${x1 + 2} ${start} H ${bend} V ${end} H ${x2 - 7}`);
+      path.classList.add('gm-stroke');
+      path.setAttribute('d', d);
       path.setAttribute('fill', 'none');
       path.setAttribute('stroke', 'currentColor');
-      path.setAttribute('stroke-width', '1.6');
+      path.setAttribute('stroke-width', '1.7');
+      path.setAttribute('stroke-linejoin', 'round');
       if (source < 0) path.setAttribute('stroke-dasharray', '4 3');
       const arrow = document.createElementNS(svg, 'path');
       arrow.setAttribute('d', `M ${x2 - 8} ${end - 3.5} L ${x2 - 2} ${end} L ${x2 - 8} ${end + 3.5} Z`);
       arrow.setAttribute('fill', 'currentColor');
-      edge.append(path, arrow);
-      lines.append(edge);
+      g.append(halo, path, arrow);
+      lines.append(g);
     }
+    if (focused) highlight(focused);
   }
+  let focused = null;
+  function highlight(id) {
+    focused = id;
+    if (id == null) {
+      delete lines.dataset.focus;
+      lines.querySelectorAll('.is-active').forEach(edge => edge.classList.remove('is-active'));
+      matches.forEach(match => match.card.classList.remove('is-linked'));
+      return;
+    }
+    lines.dataset.focus = id;
+    const linked = new Set([id]);
+    lines.querySelectorAll('.gm-edge').forEach(edge => {
+      const active = edge.dataset.from === String(id) || edge.dataset.to === String(id);
+      edge.classList.toggle('is-active', active);
+      if (active) { linked.add(+edge.dataset.from); linked.add(+edge.dataset.to); }
+    });
+    matches.forEach((match, matchId) => match.card.classList.toggle('is-linked', matchId !== id && linked.has(matchId)));
+  }
+  matches.forEach((match, id) => {
+    match.card.addEventListener('mouseenter', () => highlight(id));
+    match.card.addEventListener('mouseleave', () => highlight(null));
+  });
   let readOnly = false, live = null, lastSent = null, saveTimer = null;
   const $ = id => document.getElementById(id);
   function restore(state) {
