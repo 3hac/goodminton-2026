@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goodminton 2026 · Bốc thăm trận đấu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <main id="gm-spin">
@@ -12,36 +15,45 @@
   </header>
   <div class="gm-content">
 
+    <div class="gm-head">
+      <p class="gm-eyebrow">Bốc thăm · Goodminton 2026</p>
+      <h2 class="gm-title">Bốc thăm trận đấu</h2>
+    </div>
+
     <p id="notice" class="gm-banner" hidden></p>
 
     <section id="setup" hidden>
       <p class="gm-lead">Nhập danh sách đội và các trận, bấm <b>Tạo lượt quay</b> rồi gửi link cho mọi người. Đại diện mỗi đội mở link, chọn tên đội và quay — mỗi trận có 2 đội.</p>
-      <div class="gm-setup gm-setup-2">
-        <label>
-          <span>Đội <small>(mỗi dòng một đội)</small></span>
-          <textarea id="teams" rows="9" spellcheck="false"></textarea>
-        </label>
-        <label>
-          <span>Trận đấu <small>(mỗi dòng một trận)</small></span>
-          <textarea id="matches" rows="9" spellcheck="false"></textarea>
-        </label>
+      <div class="gm-card">
+        <div class="gm-setup gm-setup-2">
+          <label>
+            <span>Đội <small>mỗi dòng một đội</small></span>
+            <textarea id="teams" rows="9" spellcheck="false"></textarea>
+          </label>
+          <label>
+            <span>Trận đấu <small>mỗi dòng một trận</small></span>
+            <textarea id="matches" rows="9" spellcheck="false"></textarea>
+          </label>
+        </div>
+        <div class="gm-row">
+          <p id="setupStatus" class="gm-note"></p>
+          <button type="button" id="make">Tạo lượt quay</button>
+        </div>
       </div>
-      <div class="gm-row">
-        <p id="setupStatus" class="gm-note"></p>
-        <button type="button" id="make">Tạo lượt quay</button>
-      </div>
-      <div id="share" class="gm-panel" hidden>
-        <h2>Link gửi cho mọi người</h2>
+      <div id="share" class="gm-card gm-panel" hidden>
+        <h3>Link gửi cho mọi người</h3>
         <div class="gm-link">
           <input id="link" readonly>
           <button type="button" id="copyLink">Sao chép link</button>
         </div>
         <p class="gm-note">Gửi cùng <b>một</b> link này cho đại diện tất cả các đội.</p>
-        <h2 id="progressTitle">Kết quả</h2>
-        <table class="gm-table">
-          <thead><tr><th>Trận</th><th>Đội</th><th>Đội</th></tr></thead>
-          <tbody id="progress"></tbody>
-        </table>
+        <h3 id="progressTitle">Kết quả</h3>
+        <div class="gm-table-wrap">
+          <table class="gm-table">
+            <thead><tr><th>Trận</th><th>Đội</th><th>Đội</th></tr></thead>
+            <tbody id="progress"></tbody>
+          </table>
+        </div>
         <div class="gm-next">
           <button type="button" id="toBracket" disabled>Đưa vào sơ đồ thi đấu</button>
           <p id="toBracketNote" class="gm-note">Nút này dùng được khi tất cả các đội đã quay xong.</p>
@@ -50,16 +62,18 @@
     </section>
 
     <section id="play" hidden>
-      <div class="gm-step">
-        <h2>1. Đội của bạn là?</h2>
+      <div class="gm-card gm-step">
+        <h3 class="gm-step-title"><span class="gm-step-no">1</span>Đội của bạn là?</h3>
         <div class="gm-groups" id="names"></div>
         <p id="lockNote" class="gm-note" hidden>Mỗi đội chỉ được quay một lần.</p>
       </div>
-      <div class="gm-step gm-stage">
-        <h2 id="who">2. Chọn đội rồi bấm quay</h2>
-        <div class="gm-wheel"><canvas id="wheel" width="720" height="720"></canvas></div>
-        <p id="out" class="gm-out pending">Chưa quay</p>
-        <p id="mate" class="gm-mate" hidden></p>
+      <div class="gm-card gm-stage">
+        <h3 class="gm-step-title"><span class="gm-step-no">2</span><span id="who">Chọn đội rồi bấm quay</span></h3>
+        <div class="gm-wheel"><canvas id="wheel" width="760" height="760"></canvas></div>
+        <div class="gm-ticket">
+          <p id="out" class="gm-out pending">Chưa quay</p>
+          <p id="mate" class="gm-mate" hidden></p>
+        </div>
         <button type="button" id="spin" disabled>Quay</button>
       </div>
     </section>
@@ -69,76 +83,107 @@
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; color: #142741; background: #e8f0f5; font: 15px/1.4 "Segoe UI", Arial, sans-serif; }
+  body {
+    margin: 0;
+    color: #0f1f38;
+    background: #e7edf4 radial-gradient(1200px 500px at 50% -120px, #d6e2f1, transparent);
+    font: 15px/1.5 "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
   #gm-spin {
-    --gm-blue: #0a2fa8;
-    --gm-win: #117861;
-    --gm-loss: #bd3c65;
-    max-width: 1100px;
-    margin: clamp(0px, 2vw, 32px) auto;
-    background: #f3f8fb;
-    box-shadow: 0 16px 54px #203d561a;
+    --navy: #0b2a8f;
+    --blue: #1d4fd8;
+    --gold: #ffc928;
+    --gold-deep: #e8ad00;
+    --ink: #0f1f38;
+    --muted: #5d6f85;
+    --line: #dbe5ef;
+    --soft: #f4f7fb;
+    --win: #0f7a5f;
+    --loss: #c23a5e;
+    --display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    max-width: 1120px;
+    margin: clamp(0px, 2vw, 28px) auto;
+    background: #f7f9fc;
+    border-radius: clamp(0px, 1.2vw, 16px);
+    box-shadow: 0 24px 60px #12305a1f;
     overflow: hidden;
   }
-  .gm-hero { position: relative; isolation: isolate; overflow: hidden; border-top: 6px solid #ffc928; border-bottom: 2px solid #5cc8ff; background: var(--gm-blue); }
+  .gm-hero { position: relative; overflow: hidden; border-top: 5px solid var(--gold); border-bottom: 3px solid #5cc8ff; background: var(--navy); }
   .gm-hero h1 { margin: 0; }
   .gm-hero img { display: block; width: 100%; height: auto; }
-  .gm-content { padding: 4px clamp(16px, 3.5vw, 54px) 28px; }
-  h2 { margin: 0 0 12px; font-size: 1.05rem; }
-  .gm-lead { color: #486278; max-width: 70ch; }
-  .gm-note { margin: 0; color: #486278; font-size: .88rem; }
-  .gm-note.warn { color: var(--gm-loss); font-weight: 650; }
-  .gm-banner { margin: 18px 0 0; padding: 12px 16px; border-radius: 10px; background: #fdecef; color: var(--gm-loss); font-weight: 650; }
+  .gm-content { display: grid; gap: 20px; padding: 26px clamp(16px, 3.5vw, 44px) 36px; }
 
-  .gm-setup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
-  .gm-setup-2 { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 720px) { .gm-setup { grid-template-columns: 1fr; } }
-  .gm-setup label { display: grid; gap: 6px; font-weight: 650; font-size: .9rem; }
-  .gm-setup small { color: #6a8195; font-weight: 400; }
-  textarea, input { width: 100%; padding: 10px 12px; border: 1px solid #c9d9e6; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
-  textarea { resize: vertical; line-height: 1.5; }
-  textarea:focus, input:focus { outline: 2px solid #5cc8ff; outline-offset: 1px; }
-  .gm-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 16px 0; }
+  .gm-head { display: grid; gap: 2px; }
+  .gm-eyebrow { margin: 0; color: var(--blue); font: 700 .78rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; }
+  .gm-title { margin: 0; color: var(--ink); font: 800 clamp(1.9rem, 4vw, 2.6rem)/1.05 var(--display); letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+  #setup { display: grid; gap: 18px; }
+  .gm-lead { margin: 0; max-width: 68ch; color: var(--muted); }
+  .gm-lead b { color: var(--ink); }
+  .gm-note { margin: 0; color: var(--muted); font-size: .86rem; }
+  .gm-note.warn { color: var(--loss); font-weight: 600; }
+  .gm-banner { margin: 0; padding: 12px 16px; border-radius: 10px; background: #fdebf0; border: 1px solid #f4c3d1; color: var(--loss); font-weight: 600; }
 
-  button { cursor: pointer; border: 0; border-radius: 8px; padding: 11px 20px; font: 700 .95rem "Segoe UI", Arial, sans-serif; color: #142741; background: #ffc928; transition: transform .1s, background .15s, opacity .15s; }
-  button:hover:not(:disabled) { background: #ffd54f; }
-  button:active:not(:disabled) { transform: translateY(1px); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
+  .gm-card { display: grid; gap: 16px; padding: clamp(16px, 2.4vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px #12305a0d, 0 8px 24px #12305a0a; }
+  .gm-card h3 { margin: 0; color: var(--ink); font: 700 1.25rem/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; }
+
+  .gm-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+  .gm-setup-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 720px) { .gm-setup, .gm-setup-2 { grid-template-columns: 1fr; } }
+  .gm-setup label { display: grid; gap: 8px; min-width: 0; }
+  .gm-setup label > span { color: var(--ink); font: 700 1rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+  .gm-setup small { color: var(--muted); font: 400 .78rem/1 "Be Vietnam Pro", sans-serif; letter-spacing: 0; text-transform: none; }
+  textarea, input { width: 100%; padding: 11px 13px; border: 1px solid #cfdbe7; border-radius: 10px; background: var(--soft); color: inherit; font: 500 .95rem/1.55 "Be Vietnam Pro", "Segoe UI", sans-serif; transition: border-color .15s, background .15s, box-shadow .15s; }
+  textarea { resize: vertical; }
+  textarea:focus, input:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px #1d4fd826; }
+  .gm-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; padding-top: 4px; border-top: 1px dashed var(--line); padding-block: 16px 0; }
+
+  button { cursor: pointer; border: 0; border-radius: 10px; padding: 12px 22px; color: var(--ink); background: var(--gold); font: 700 1.02rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 2px 0 var(--gold-deep); transition: transform .12s, background .15s, box-shadow .15s, opacity .15s; }
+  button:hover:not(:disabled) { background: #ffd34d; transform: translateY(-1px); box-shadow: 0 3px 0 var(--gold-deep), 0 8px 16px #e8ad0033; }
+  button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--gold-deep); }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   button:focus-visible { outline: 3px solid #5cc8ff; outline-offset: 2px; }
 
-  .gm-panel { padding: 18px 20px; border-radius: 12px; background: #fff; border: 1px solid #d7e4ee; display: grid; gap: 12px; }
-  .gm-panel h2 { margin: 6px 0 0; }
+  .gm-panel { gap: 14px; }
   .gm-link { display: flex; gap: 8px; flex-wrap: wrap; }
-  .gm-link input { flex: 1 1 240px; min-width: 0; font-size: .85rem; }
-  .gm-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  .gm-table th { text-align: left; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #6a8195; padding: 6px 8px; border-bottom: 1px solid #d7e4ee; }
-  .gm-table td { padding: 7px 8px; border-bottom: 1px solid #eef3f7; }
-  .gm-table td:first-child { font-weight: 700; }
-  .gm-table .empty { color: #a9b9c6; }
-  .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 4px; }
+  .gm-link input { flex: 1 1 260px; min-width: 0; font-size: .85rem; background: #fff; }
+  .gm-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .gm-table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  .gm-table th { padding: 10px 14px; background: var(--navy); color: #fff; text-align: left; font: 700 .85rem/1 var(--display); letter-spacing: .1em; text-transform: uppercase; }
+  .gm-table td { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .gm-table tbody tr:nth-child(even) td { background: var(--soft); }
+  .gm-table td:first-child { color: var(--navy); font: 700 1.05rem/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .gm-table .empty { color: #a6b5c4; }
+  .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 
-  #play { display: grid; gap: 22px; padding-top: 18px; }
-  .gm-groups { display: grid; gap: 14px; }
-  #lockNote { margin-top: 10px; }
-  .gm-groups h3 { margin: 0 0 8px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: #6a8195; }
+  #play { display: grid; gap: 20px; align-items: start; }
+  @media (min-width: 900px) { #play { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); } }
+  .gm-step-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gm-step-title #who { min-width: 0; overflow-wrap: anywhere; }
+  .gm-step-no { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: var(--gold); font: 800 1.05rem/1 var(--display); }
+  .gm-groups { display: grid; gap: 16px; }
+  .gm-groups h3 { margin: 0 0 8px; color: var(--muted); font: 700 .82rem/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
   .gm-names { display: flex; flex-wrap: wrap; gap: 8px; }
-  .gm-names button { background: #fff; color: var(--gm-blue); border: 1px solid #c9d9e6; font-weight: 650; }
-  .gm-names button:hover:not(:disabled) { background: #eef5fb; }
-  .gm-names button.done::after { content: " ✓"; color: var(--gm-win); }
-  .gm-names button[aria-pressed="true"], .gm-names button[aria-pressed="true"]:disabled { opacity: 1; }
-  .gm-names button[aria-pressed="true"] { background: var(--gm-blue); color: #fff; border-color: var(--gm-blue); }
-  .gm-names button[aria-pressed="true"].done::after { color: #fff; }
-  .gm-stage { display: grid; justify-items: center; gap: 14px; padding: 20px 16px; border-radius: 14px; background: #fff; border: 1px solid #d7e4ee; }
-  .gm-stage h2 { text-align: center; overflow-wrap: anywhere; }
-  .gm-wheel { position: relative; width: min(380px, 100%); aspect-ratio: 1; max-width: 100%; }
-  .gm-wheel canvas { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px #142a402e; transition: transform 5s cubic-bezier(.12, .7, .14, 1); }
-  .gm-wheel::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -8px; translate: -50% 0; border: 15px solid transparent; border-top: 26px solid #ffc928; filter: drop-shadow(0 2px 1px #0005); }
-  .gm-wheel::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #fff; border: 4px solid var(--gm-blue); }
-  .gm-out { min-height: 1.6em; margin: 0; font-weight: 800; font-size: 1.6rem; text-align: center; color: var(--gm-win); }
-  .gm-out.pending { color: #8aa0b2; font-weight: 400; font-size: 1rem; }
-  .gm-out.warn { color: var(--gm-loss); font-weight: 650; font-size: 1rem; }
-  .gm-mate { margin: -6px 0 0; color: #486278; text-align: center; }
-  #spin { min-width: 180px; font-size: 1.1rem; padding: 14px 28px; }
+  .gm-names button { padding: 10px 16px; border: 1px solid #cfdbe7; border-radius: 999px; background: #fff; color: var(--navy); box-shadow: none; font: 600 .92rem/1 "Be Vietnam Pro", "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; }
+  .gm-names button:not([aria-pressed="true"]):hover:not(:disabled) { background: #eef3ff; border-color: #9fb5ea; transform: none; box-shadow: none; }
+  .gm-names button:disabled { opacity: .5; }
+  .gm-names button.done::after { content: " ✓"; color: var(--win); font-weight: 700; }
+  .gm-names button[aria-pressed="true"], .gm-names button[aria-pressed="true"]:disabled { opacity: 1; background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 4px 12px #0b2a8f40; }
+  .gm-names button[aria-pressed="true"].done::after { color: var(--gold); }
+  #lockNote { padding: 8px 12px; border-radius: 8px; background: var(--soft); }
+
+  .gm-stage { justify-items: center; text-align: center; background: linear-gradient(180deg, #fff 0%, #f3f6fb 100%); }
+  .gm-stage .gm-step-title { justify-self: stretch; }
+  .gm-wheel { position: relative; width: min(380px, 100%); max-width: 100%; aspect-ratio: 1; margin-top: 10px; }
+  .gm-wheel canvas { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 14px 30px #0b2a8f33; transition: transform 5s cubic-bezier(.12, .7, .14, 1); }
+  .gm-wheel::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -14px; translate: -50% 0; width: 30px; height: 38px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 3px 0 var(--navy)); }
+  .gm-wheel::after { content: ""; position: absolute; left: 50%; top: 50%; width: 17%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, var(--gold) 0 28%, #fff 30%); border: 5px solid var(--navy); box-shadow: 0 3px 10px #0b2a8f55; }
+  .gm-ticket { display: grid; gap: 4px; justify-items: center; width: 100%; padding: 14px 16px; border: 1px dashed #c3d2e2; border-radius: 12px; background: #fff; }
+  .gm-out { min-height: 1.2em; margin: 0; color: var(--navy); font: 800 2.3rem/1.1 var(--display); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .gm-out.pending { color: #8b9db0; font: 500 1rem/1.5 "Be Vietnam Pro", sans-serif; letter-spacing: 0; text-transform: none; }
+  .gm-out.warn { color: var(--loss); font: 600 1rem/1.5 "Be Vietnam Pro", sans-serif; letter-spacing: 0; text-transform: none; }
+  .gm-mate { margin: 0; color: var(--muted); font-weight: 500; }
+  #spin { min-width: 200px; padding: 16px 34px; font-size: 1.35rem; letter-spacing: .14em; border-radius: 999px; }
   @media (prefers-reduced-motion: reduce) { .gm-wheel canvas { transition-duration: .6s; } }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -148,7 +193,7 @@
 <script src="bracket-store.js"></script>
 <script>
 (() => {
-  const COLORS = ['#0a2fa8', '#117861', '#bd3c65', '#a87518', '#1f7fbf', '#6b3fa0', '#d0632a', '#2e8b57', '#c0392b', '#3b5b92', '#8e6c1a', '#4a8f9b'];
+  const COLORS = ['#0b2a8f', '#0f7a5f', '#c23a5e', '#c48a12', '#1d6fb8', '#5b3fa0', '#d2642a', '#2d8a6e', '#b23a3a', '#3b5b92', '#8a6d1d', '#2f8a9b'];
   const PER_MATCH = 2;
   const SPIN_MS = 5000;
   const STORE = 'gm-match-setup';
@@ -226,35 +271,70 @@
   const matchOf = s => Math.floor(s / PER_MATCH);
 
   function drawWheel(canvas, options) {
-    const ctx = canvas.getContext('2d'), size = canvas.width, r = size / 2, n = options.length, seg = 2 * Math.PI / n;
+    const ctx = canvas.getContext('2d'), size = canvas.width, c = size / 2, n = options.length, seg = 2 * Math.PI / n;
+    const rim = c * 0.985, r = c * 0.88;
     ctx.clearRect(0, 0, size, size);
+    ctx.beginPath();
+    ctx.arc(c, c, rim, 0, 2 * Math.PI);
+    ctx.fillStyle = '#0b2a8f';
+    ctx.fill();
+    const gold = ctx.createLinearGradient(0, 0, size, size);
+    gold.addColorStop(0, '#ffe07a');
+    gold.addColorStop(0.5, '#ffc928');
+    gold.addColorStop(1, '#d99a00');
+    ctx.beginPath();
+    ctx.arc(c, c, rim - size * 0.012, 0, 2 * Math.PI);
+    ctx.fillStyle = gold;
+    ctx.fill();
     for (let i = 0; i < n; i++) {
       const a0 = -Math.PI / 2 + i * seg;
       ctx.beginPath();
-      ctx.moveTo(r, r);
-      ctx.arc(r, r, r, a0, a0 + seg);
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, r, a0, a0 + seg);
       ctx.closePath();
       ctx.fillStyle = COLORS[i % COLORS.length];
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = size / 140;
+    }
+    const shade = ctx.createRadialGradient(c, c, r * 0.2, c, c, r);
+    shade.addColorStop(0, 'rgba(255,255,255,0.10)');
+    shade.addColorStop(0.75, 'rgba(255,255,255,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.18)');
+    ctx.beginPath();
+    ctx.arc(c, c, r, 0, 2 * Math.PI);
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = size / 200;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * seg;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.lineTo(c + r * Math.cos(a), c + r * Math.sin(a));
       ctx.stroke();
-
+      ctx.beginPath();
+      ctx.arc(c + (r + rim) / 2 * Math.cos(a), c + (r + rim) / 2 * Math.sin(a), size * 0.013, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    }
+    for (let i = 0; i < n; i++) {
+      const a0 = -Math.PI / 2 + i * seg;
       ctx.save();
-      ctx.translate(r, r);
+      ctx.translate(c, c);
       ctx.rotate(a0 + seg / 2);
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const maxW = r * 0.68, maxH = 2 * r * 0.55 * Math.sin(seg / 2) * 0.9;
-      let fs = Math.min(size / 13, maxH);
-      const setFont = () => { ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`; };
+      ctx.shadowColor = 'rgba(0,0,0,0.25)';
+      ctx.shadowBlur = size / 160;
+      const maxW = r * 0.62, maxH = 2 * r * 0.58 * Math.sin(seg / 2) * 0.9;
+      let fs = Math.min(size / 11, maxH);
+      const setFont = () => { ctx.font = `700 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; };
       setFont();
-      while (fs > size / 32 && ctx.measureText(options[i]).width > maxW) { fs -= 1; setFont(); }
+      while (fs > size / 30 && ctx.measureText(options[i]).width > maxW) { fs -= 1; setFont(); }
       let label = options[i];
       while (label.length > 1 && ctx.measureText(label).width > maxW) label = label.slice(0, -1);
       if (label !== options[i]) label = label.slice(0, -1) + '…';
-      ctx.fillText(label, r * 0.92, 0);
+      ctx.fillText(label, r * 0.9, 0);
       ctx.restore();
     }
   }
@@ -403,6 +483,7 @@
 
     $('play').hidden = false;
     drawWheel(canvas, matches);
+    document.fonts?.load('700 48px "Barlow Condensed"').then(() => drawWheel(canvas, matches)).catch(() => {});
 
     const box = document.createElement('div'), row = document.createElement('div');
     row.className = 'gm-names';
@@ -430,7 +511,7 @@
     function pick(i) {
       if (busy || locked || slotOf(people, i) != null) return;
       me = i;
-      who.textContent = `2. ${teams[i]} bấm quay nhé`;
+      who.textContent = `${teams[i]} bấm quay nhé`;
       out.className = 'gm-out pending';
       out.textContent = 'Chưa quay';
       $('mate').hidden = true;
@@ -523,7 +604,7 @@
           else showResult(s);
         } else if (!locked && s != null) {
           me = null;
-          who.textContent = '2. Chọn đội rồi bấm quay';
+          who.textContent = 'Chọn đội rồi bấm quay';
           out.className = 'gm-out pending';
           out.textContent = 'Đội này vừa có người quay. Chọn đội khác.';
           spinBtn.disabled = true;
