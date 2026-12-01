@@ -12,7 +12,6 @@
   </header>
   <div class="gm-content">
 
-    <!-- Người tổ chức: nhập danh sách và tạo link -->
     <section id="setup" hidden>
       <p class="gm-lead">Nhập danh sách nam, nữ và các đội, bấm <b>Tạo link</b> rồi gửi link cho mọi người. Mỗi người mở link, chọn tên mình và quay — mỗi đội là một cặp 1 nam, 1 nữ.</p>
       <div class="gm-setup">
@@ -39,7 +38,7 @@
           <input id="link" readonly>
           <button type="button" id="copyLink">Sao chép link</button>
         </div>
-        <p class="gm-note">Mỗi lần bấm <b>Tạo link</b> sẽ ra một lần chia đội mới. Chỉ gửi đi <b>một</b> link.</p>
+        <p class="gm-note">Gửi cùng <b>một</b> link này cho tất cả mọi người.</p>
         <details>
           <summary>Xem trước kết quả chia đội (chỉ người tổ chức)</summary>
           <ul id="preview"></ul>
@@ -47,12 +46,11 @@
       </div>
     </section>
 
-    <!-- Người quay: chọn tên và quay -->
     <section id="play" hidden>
       <div class="gm-step">
         <h2>1. Bạn là ai?</h2>
         <div class="gm-groups" id="names"></div>
-        <p id="lockNote" class="gm-note" hidden>Máy này đã quay rồi nên không chọn được tên khác.</p>
+        <p id="lockNote" class="gm-note" hidden>Mỗi người chỉ được quay một lần.</p>
       </div>
       <div class="gm-step gm-stage">
         <h2 id="who">2. Chọn tên rồi bấm quay</h2>
@@ -117,6 +115,7 @@
   .gm-names { display: flex; flex-wrap: wrap; gap: 8px; }
   .gm-names button { background: #fff; color: var(--gm-blue); border: 1px solid #c9d9e6; font-weight: 650; }
   .gm-names button:hover:not(:disabled) { background: #eef5fb; }
+  .gm-names button[aria-pressed="true"], .gm-names button[aria-pressed="true"]:disabled { opacity: 1; }
   .gm-names button[aria-pressed="true"] { background: var(--gm-blue); color: #fff; border-color: var(--gm-blue); }
   .gm-stage { display: grid; justify-items: center; gap: 14px; padding: 20px 16px; border-radius: 14px; background: #fff; border: 1px solid #d7e4ee; }
   .gm-stage h2 { text-align: center; overflow-wrap: anywhere; }
@@ -135,10 +134,10 @@
   const COLORS = ['#0a2fa8', '#117861', '#bd3c65', '#a87518', '#1f7fbf', '#6b3fa0', '#d0632a', '#2e8b57', '#c0392b', '#3b5b92', '#8e6c1a', '#4a8f9b'];
   const SPIN_MS = 5000;
   const STORE = 'gm-spin-setup-v3';
+  const K = 0x5bd1e995;
   const $ = id => document.getElementById(id);
   const lines = el => el.value.split('\n').map(s => s.trim()).filter(Boolean);
 
-  // Random integer in [0, n) from the browser's crypto source.
   function rand(n) {
     const buf = new Uint32Array(1);
     const limit = Math.floor(0x100000000 / n) * n;
@@ -146,8 +145,7 @@
     return buf[0] % n;
   }
 
-  // Seeded PRNG so every phone opening the same link gets the same shuffle.
-  function mulberry32(a) {
+  function rng(a) {
     return () => {
       a |= 0; a = a + 0x6D2B79F5 | 0;
       let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -156,33 +154,47 @@
     };
   }
 
-  function shuffle(n, seed) {
-    const next = mulberry32(seed), perm = [...Array(n).keys()];
+  function order(n, v) {
+    const next = rng(v), r = [...Array(n).keys()];
     for (let i = n - 1; i > 0; i--) {
       const j = Math.floor(next() * (i + 1));
-      [perm[i], perm[j]] = [perm[j], perm[i]];
+      [r[i], r[j]] = [r[j], r[i]];
     }
-    return perm;
+    return r;
   }
 
-  // Each group (nam, nữ) is shuffled into the teams on its own, so every team gets at most one from each group.
-  function assign(groups, nTeams, seed) {
-    return groups.map((g, gi) => shuffle(nTeams, (seed + gi * 0x9E3779B1) | 0).slice(0, g.length));
+  function slots(groups, n, v) {
+    return groups.map((g, gi) => order(n, (v + gi * 0x9E3779B1) | 0).slice(0, g.length));
   }
 
-  const encode = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj))))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  function decode(str) {
-    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+  function mask(bytes, salt) {
+    const next = rng(K ^ salt);
+    return bytes.map(b => b ^ Math.floor(next() * 256));
+  }
+
+  const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = str => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+  function pack(obj) {
+    const salt = rand(0x7fffffff);
+    const head = new Uint8Array(new Uint32Array([salt]).buffer);
+    const body = mask(new TextEncoder().encode(JSON.stringify(obj)), salt);
+    const all = new Uint8Array(head.length + body.length);
+    all.set(head);
+    all.set(body, head.length);
+    return b64(all);
+  }
+
+  function unpack(str) {
+    const all = unb64(str);
+    const salt = new Uint32Array(all.slice(0, 4).buffer)[0];
+    return JSON.parse(new TextDecoder().decode(mask(all.slice(4), salt)));
   }
 
   function drawWheel(canvas, options) {
     const ctx = canvas.getContext('2d'), size = canvas.width, r = size / 2, n = options.length, seg = 2 * Math.PI / n;
     ctx.clearRect(0, 0, size, size);
     for (let i = 0; i < n; i++) {
-      // Segment i starts at the top (12 o'clock) and runs clockwise.
       const a0 = -Math.PI / 2 + i * seg;
       ctx.beginPath();
       ctx.moveTo(r, r);
@@ -200,7 +212,6 @@
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      // Shrink the label to fit the segment, then truncate if still too long.
       const maxW = r * 0.68, maxH = 2 * r * 0.55 * Math.sin(seg / 2) * 0.9;
       let fs = Math.min(size / 13, maxH);
       const setFont = () => { ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`; };
@@ -214,7 +225,6 @@
     }
   }
 
-  // ---------- Người tổ chức ----------
   function setupMode() {
     $('setup').hidden = false;
     const menEl = $('men'), womenEl = $('women'), optionsEl = $('options');
@@ -245,17 +255,17 @@
 
     $('make').addEventListener('click', () => {
       if (!check()) return;
-      const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl), s = rand(0x7fffffff);
+      const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl), v = rand(0x7fffffff);
       try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o })); } catch (e) {}
       const url = new URL(location.href);
-      url.search = '?d=' + encode({ g: [m, w], o, s });
+      url.search = '?r=' + pack({ g: [m, w], o, v });
       url.hash = '';
       $('link').value = url.href;
-      const teamOf = assign([m, w], o.length, s), list = $('preview');
+      const at = slots([m, w], o.length, v), list = $('preview');
       list.innerHTML = '';
       o.forEach((team, t) => {
         const li = document.createElement('li');
-        const members = [m, w].map((g, gi) => g[teamOf[gi].indexOf(t)]).filter(Boolean);
+        const members = [m, w].map((g, gi) => g[at[gi].indexOf(t)]).filter(Boolean);
         li.textContent = `${team}: ${members.join(' – ') || '(trống)'}`;
         list.append(li);
       });
@@ -271,14 +281,11 @@
     });
   }
 
-  // ---------- Người quay ----------
   function playMode(data) {
-    const { g: groups, o: options, s: seed } = data;
-    const teamOfGroup = assign(groups, options.length, seed);
-    // Flatten to one list of people, each with their team.
-    const people = groups.flat(), teamOf = teamOfGroup.flat();
+    const { g: groups, o: options, v } = data;
+    const people = groups.flat(), at = slots(groups, options.length, v).flat();
     const canvas = $('wheel'), out = $('out'), spinBtn = $('spin'), who = $('who');
-    const key = 'gm-spin-me-' + seed, lockKey = 'gm-spin-lock-' + seed;
+    const key = 'gm-spin-me-' + v, lockKey = 'gm-spin-lock-' + v;
     let me = null, rot = 0, busy = false, locked = false;
 
     $('play').hidden = false;
@@ -304,8 +311,7 @@
     });
 
     function pick(i) {
-      // Once this device has spun for someone, it stays with that person.
-      if (busy || (locked && i !== me)) return;
+      if (busy || locked) return;
       me = i;
       nameBtns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
       who.textContent = `2. ${people[i]} bấm quay nhé`;
@@ -316,60 +322,55 @@
       try { localStorage.setItem(key, String(i)); } catch (e) {}
     }
 
-    // Only the spun person's button stays usable on this device.
     function lockTo(i) {
       locked = true;
-      nameBtns.forEach((b, k) => { b.disabled = k !== i; });
+      nameBtns.forEach(b => { b.disabled = true; });
       $('lockNote').hidden = false;
       try { localStorage.setItem(lockKey, String(i)); } catch (e) {}
     }
 
     function showResult() {
-      const target = teamOf[me];
+      const t = at[me];
+      who.textContent = `Kết quả của ${people[me]}`;
       out.className = 'gm-out';
-      out.textContent = `${people[me]} → ${options[target]}`;
-      const mates = people.filter((_, i) => i !== me && teamOf[i] === target);
+      out.textContent = options[t];
+      const mates = people.filter((_, i) => i !== me && at[i] === t);
       $('mate').textContent = mates.length ? `Đồng đội: ${mates.join(', ')}` : '';
       $('mate').hidden = !mates.length;
-      spinBtn.textContent = 'Quay lại';
-      spinBtn.disabled = false;
+      spinBtn.hidden = true;
     }
 
-    function stopAngle(target) {
+    function stopAngle(t) {
       const seg = 360 / options.length;
       const jitter = (rand(1000) / 1000 - 0.5) * seg * 0.7;
-      return ((360 - ((target + 0.5) * seg + jitter)) % 360 + 360) % 360;
+      return ((360 - ((t + 0.5) * seg + jitter)) % 360 + 360) % 360;
     }
 
     spinBtn.addEventListener('click', () => {
-      if (me == null || busy) return;
+      if (me == null || busy || locked) return;
       lockTo(me);
       busy = true;
       spinBtn.disabled = true;
-      nameBtns.forEach(b => { b.disabled = true; });
       out.className = 'gm-out pending';
       out.textContent = 'Đang quay…';
       $('mate').hidden = true;
-      // Rotate so the assigned segment stops under the top pointer.
-      const stop = stopAngle(teamOf[me]);
+      const stop = stopAngle(at[me]);
       const cur = ((rot % 360) + 360) % 360;
       rot += 360 * (6 + rand(3)) + ((stop - cur + 360) % 360);
       canvas.style.transform = `rotate(${rot}deg)`;
       setTimeout(() => {
         busy = false;
         showResult();
-        nameBtns[me].disabled = false;
       }, SPIN_MS + 80);
     });
 
     let last = null, lockedTo = null;
     try { last = localStorage.getItem(key); lockedTo = localStorage.getItem(lockKey); } catch (e) {}
     if (lockedTo != null && people[+lockedTo] != null) {
-      // Returning after a spin: show the result straight away, wheel already stopped.
       pick(+lockedTo);
       lockTo(me);
       canvas.style.transition = 'none';
-      rot = stopAngle(teamOf[me]);
+      rot = stopAngle(at[me]);
       canvas.style.transform = `rotate(${rot}deg)`;
       canvas.getBoundingClientRect();
       canvas.style.transition = '';
@@ -378,11 +379,11 @@
   }
 
   let data = null;
-  const d = new URLSearchParams(location.search).get('d');
-  if (d) {
+  const r = new URLSearchParams(location.search).get('r');
+  if (r) {
     try {
-      data = decode(d);
-      if (!Array.isArray(data.g) || !Array.isArray(data.o) || typeof data.s !== 'number' || data.g.some(g => !Array.isArray(g) || g.length > data.o.length)) data = null;
+      data = unpack(r);
+      if (!Array.isArray(data.g) || !Array.isArray(data.o) || typeof data.v !== 'number' || data.g.some(g => !Array.isArray(g) || g.length > data.o.length)) data = null;
     } catch (e) { data = null; }
   }
   if (data) playMode(data);
