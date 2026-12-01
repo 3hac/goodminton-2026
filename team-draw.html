@@ -512,6 +512,7 @@
     let info = null;
     try { info = await store.info(id); } catch (e) {}
     if (!info) return notice('Không tìm thấy lượt quay này. Hỏi lại người tổ chức để lấy link đúng.');
+    if (info.t === 'match') { location.replace('match-draw.html?id=' + id); return; }
     playMode(store, id, info);
   }
 
