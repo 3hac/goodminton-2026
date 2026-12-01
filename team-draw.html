@@ -12,8 +12,10 @@
   </header>
   <div class="gm-content">
 
+    <p id="notice" class="gm-banner" hidden></p>
+
     <section id="setup" hidden>
-      <p class="gm-lead">Nhập danh sách nam, nữ và các đội, bấm <b>Tạo link</b> rồi gửi link cho mọi người. Mỗi người mở link, chọn tên mình và quay — mỗi đội là một cặp 1 nam, 1 nữ.</p>
+      <p class="gm-lead">Nhập danh sách nam, nữ và các đội, bấm <b>Tạo lượt quay</b> rồi gửi link cho mọi người. Mỗi người mở link, chọn tên mình và quay — mỗi đội là một cặp 1 nam, 1 nữ.</p>
       <div class="gm-setup">
         <label>
           <span>Nam <small>(mỗi dòng một người)</small></span>
@@ -30,7 +32,7 @@
       </div>
       <div class="gm-row">
         <p id="setupStatus" class="gm-note"></p>
-        <button type="button" id="make">Tạo link</button>
+        <button type="button" id="make">Tạo lượt quay</button>
       </div>
       <div id="share" class="gm-panel" hidden>
         <h2>Link gửi cho mọi người</h2>
@@ -39,10 +41,11 @@
           <button type="button" id="copyLink">Sao chép link</button>
         </div>
         <p class="gm-note">Gửi cùng <b>một</b> link này cho tất cả mọi người.</p>
-        <details>
-          <summary>Xem trước kết quả chia đội (chỉ người tổ chức)</summary>
-          <ul id="preview"></ul>
-        </details>
+        <h2 id="progressTitle">Kết quả</h2>
+        <table class="gm-table">
+          <thead><tr><th>Đội</th><th>Nam</th><th>Nữ</th></tr></thead>
+          <tbody id="progress"></tbody>
+        </table>
       </div>
     </section>
 
@@ -85,6 +88,7 @@
   .gm-lead { color: #486278; max-width: 70ch; }
   .gm-note { margin: 0; color: #486278; font-size: .88rem; }
   .gm-note.warn { color: var(--gm-loss); font-weight: 650; }
+  .gm-banner { margin: 18px 0 0; padding: 12px 16px; border-radius: 10px; background: #fdecef; color: var(--gm-loss); font-weight: 650; }
 
   .gm-setup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
   @media (max-width: 720px) { .gm-setup { grid-template-columns: 1fr; } }
@@ -102,11 +106,14 @@
   button:focus-visible { outline: 3px solid #5cc8ff; outline-offset: 2px; }
 
   .gm-panel { padding: 18px 20px; border-radius: 12px; background: #fff; border: 1px solid #d7e4ee; display: grid; gap: 12px; }
+  .gm-panel h2 { margin: 6px 0 0; }
   .gm-link { display: flex; gap: 8px; flex-wrap: wrap; }
   .gm-link input { flex: 1 1 240px; min-width: 0; font-size: .85rem; }
-  details summary { cursor: pointer; color: var(--gm-blue); font-weight: 650; font-size: .9rem; }
-  details ul { margin: 10px 0 0; padding-left: 1.2rem; columns: 2 240px; }
-  details li { padding: 2px 0; break-inside: avoid; }
+  .gm-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .gm-table th { text-align: left; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #6a8195; padding: 6px 8px; border-bottom: 1px solid #d7e4ee; }
+  .gm-table td { padding: 7px 8px; border-bottom: 1px solid #eef3f7; }
+  .gm-table td:first-child { font-weight: 700; }
+  .gm-table .empty { color: #a9b9c6; }
 
   #play { display: grid; gap: 22px; padding-top: 18px; }
   .gm-groups { display: grid; gap: 14px; }
@@ -115,8 +122,10 @@
   .gm-names { display: flex; flex-wrap: wrap; gap: 8px; }
   .gm-names button { background: #fff; color: var(--gm-blue); border: 1px solid #c9d9e6; font-weight: 650; }
   .gm-names button:hover:not(:disabled) { background: #eef5fb; }
+  .gm-names button.done::after { content: " ✓"; color: var(--gm-win); }
   .gm-names button[aria-pressed="true"], .gm-names button[aria-pressed="true"]:disabled { opacity: 1; }
   .gm-names button[aria-pressed="true"] { background: var(--gm-blue); color: #fff; border-color: var(--gm-blue); }
+  .gm-names button[aria-pressed="true"].done::after { color: #fff; }
   .gm-stage { display: grid; justify-items: center; gap: 14px; padding: 20px 16px; border-radius: 14px; background: #fff; border: 1px solid #d7e4ee; }
   .gm-stage h2 { text-align: center; overflow-wrap: anywhere; }
   .gm-wheel { position: relative; width: min(380px, 100%); aspect-ratio: 1; max-width: 100%; }
@@ -124,17 +133,22 @@
   .gm-wheel::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -8px; translate: -50% 0; border: 15px solid transparent; border-top: 26px solid #ffc928; filter: drop-shadow(0 2px 1px #0005); }
   .gm-wheel::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #fff; border: 4px solid var(--gm-blue); }
   .gm-out { min-height: 1.6em; margin: 0; font-weight: 800; font-size: 1.6rem; text-align: center; color: var(--gm-win); }
-  .gm-mate { margin: -6px 0 0; color: #486278; text-align: center; }
   .gm-out.pending { color: #8aa0b2; font-weight: 400; font-size: 1rem; }
+  .gm-out.warn { color: var(--gm-loss); font-weight: 650; font-size: 1rem; }
+  .gm-mate { margin: -6px 0 0; color: #486278; text-align: center; }
   #spin { min-width: 180px; font-size: 1.1rem; padding: 14px 28px; }
   @media (prefers-reduced-motion: reduce) { .gm-wheel canvas { transition-duration: .6s; } }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 (() => {
   const COLORS = ['#0a2fa8', '#117861', '#bd3c65', '#a87518', '#1f7fbf', '#6b3fa0', '#d0632a', '#2e8b57', '#c0392b', '#3b5b92', '#8e6c1a', '#4a8f9b'];
+  const GROUP_LABELS = ['Nam', 'Nữ'];
   const SPIN_MS = 5000;
-  const STORE = 'gm-spin-setup-v3';
-  const K = 0x5bd1e995;
+  const STORE = 'gm-draw-setup';
+  const LAST = 'gm-draw-last';
   const $ = id => document.getElementById(id);
   const lines = el => el.value.split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -145,50 +159,65 @@
     return buf[0] % n;
   }
 
-  function rng(a) {
-    return () => {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      let t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  function notice(text) {
+    $('notice').textContent = text;
+    $('notice').hidden = !text;
+  }
+
+  // Firebase layout: draws/<id>/info {g: [men, women], o: teams}, and two write-once
+  // maps written together, people/<group>/p<i> = "t<team>" and taken/<group>/t<team> = "p<i>".
+  // The database rules reject a second write to either key, so a team slot can only go to one person.
+  function firebaseStore(cfg) {
+    firebase.initializeApp(cfg);
+    const db = firebase.database();
+    if (cfg.emulatorHost) {
+      const [host, port] = cfg.emulatorHost.split(':');
+      db.useEmulator(host, +port);
+    }
+    const ref = path => db.ref(path);
+    return {
+      async create(info) {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const id = Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rand(31)]).join('');
+          try {
+            await ref(`draws/${id}/info`).set({ ...info, c: firebase.database.ServerValue.TIMESTAMP });
+            return id;
+          } catch (e) {
+            if (e.code !== 'PERMISSION_DENIED') throw e;
+          }
+        }
+        throw new Error('create failed');
+      },
+      async info(id) {
+        return (await ref(`draws/${id}/info`).once('value')).val();
+      },
+      watchPeople(id, cb) {
+        ref(`draws/${id}/people`).on('value', s => cb(s.val() || {}), () => cb(null));
+      },
+      async claim(id, gi, i, nTeams) {
+        const mine = ref(`draws/${id}/people/${gi}/p${i}`);
+        for (let attempt = 0; attempt < 20; attempt++) {
+          const have = (await mine.once('value')).val();
+          if (have) return +have.slice(1);
+          const taken = (await ref(`draws/${id}/taken/${gi}`).once('value')).val() || {};
+          const free = [...Array(nTeams).keys()].filter(t => !taken['t' + t]);
+          if (!free.length) return null;
+          const t = free[rand(free.length)];
+          try {
+            await ref(`draws/${id}`).update({ [`people/${gi}/p${i}`]: 't' + t, [`taken/${gi}/t${t}`]: 'p' + i });
+            return t;
+          } catch (e) {
+            if (e.code !== 'PERMISSION_DENIED') throw e;
+          }
+        }
+        throw new Error('claim failed');
+      }
     };
   }
 
-  function order(n, v) {
-    const next = rng(v), r = [...Array(n).keys()];
-    for (let i = n - 1; i > 0; i--) {
-      const j = Math.floor(next() * (i + 1));
-      [r[i], r[j]] = [r[j], r[i]];
-    }
-    return r;
-  }
-
-  function slots(groups, n, v) {
-    return groups.map((g, gi) => order(n, (v + gi * 0x9E3779B1) | 0).slice(0, g.length));
-  }
-
-  function mask(bytes, salt) {
-    const next = rng(K ^ salt);
-    return bytes.map(b => b ^ Math.floor(next() * 256));
-  }
-
-  const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const unb64 = str => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-
-  function pack(obj) {
-    const salt = rand(0x7fffffff);
-    const head = new Uint8Array(new Uint32Array([salt]).buffer);
-    const body = mask(new TextEncoder().encode(JSON.stringify(obj)), salt);
-    const all = new Uint8Array(head.length + body.length);
-    all.set(head);
-    all.set(body, head.length);
-    return b64(all);
-  }
-
-  function unpack(str) {
-    const all = unb64(str);
-    const salt = new Uint32Array(all.slice(0, 4).buffer)[0];
-    return JSON.parse(new TextDecoder().decode(mask(all.slice(4), salt)));
+  function teamOf(people, gi, i) {
+    const v = people?.[gi]?.['p' + i];
+    return v ? +v.slice(1) : null;
   }
 
   function drawWheel(canvas, options) {
@@ -225,7 +254,14 @@
     }
   }
 
-  function setupMode() {
+  function linkFor(id) {
+    const url = new URL(location.href);
+    url.search = '?id=' + id;
+    url.hash = '';
+    return url.href;
+  }
+
+  function setupMode(store) {
     $('setup').hidden = false;
     const menEl = $('men'), womenEl = $('women'), optionsEl = $('options');
     let saved = null;
@@ -241,36 +277,66 @@
       const dupP = new Set(p).size !== p.length, dupO = new Set(o).size !== o.length;
       let msg = `${m.length} nam · ${w.length} nữ · ${o.length} đội`, ok = true;
       if (!p.length || !o.length) { msg = 'Nhập ít nhất 1 người và 1 đội.'; ok = false; }
+      else if (o.length > 99 || m.length > 99 || w.length > 99) { msg = 'Tối đa 99 người mỗi nhóm và 99 đội.'; ok = false; }
       else if (m.length > o.length || w.length > o.length) { msg = `Mỗi đội chỉ có 1 nam và 1 nữ — cần ít nhất ${Math.max(m.length, w.length)} đội.`; ok = false; }
-      else if (m.length !== w.length) msg += ` · số nam và nữ chưa bằng nhau, sẽ có đội thiếu người`;
       else if (dupP) { msg = 'Có tên bị trùng — mỗi người cần một tên riêng.'; ok = false; }
       else if (dupO) { msg = 'Có tên đội bị trùng.'; ok = false; }
+      else if (m.length !== w.length) msg += ' · số nam và nữ chưa bằng nhau, sẽ có đội thiếu người';
       st.textContent = msg;
       st.className = ok ? 'gm-note' : 'gm-note warn';
       $('make').disabled = !ok;
       return ok;
     }
-    [menEl, womenEl, optionsEl].forEach(el => el.addEventListener('input', () => { check(); $('share').hidden = true; }));
+    [menEl, womenEl, optionsEl].forEach(el => el.addEventListener('input', check));
     check();
 
-    $('make').addEventListener('click', () => {
-      if (!check()) return;
-      const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl), v = rand(0x7fffffff);
-      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o })); } catch (e) {}
-      const url = new URL(location.href);
-      url.search = '?r=' + pack({ g: [m, w], o, v });
-      url.hash = '';
-      $('link').value = url.href;
-      const at = slots([m, w], o.length, v), list = $('preview');
-      list.innerHTML = '';
-      o.forEach((team, t) => {
-        const li = document.createElement('li');
-        const members = [m, w].map((g, gi) => g[at[gi].indexOf(t)]).filter(Boolean);
-        li.textContent = `${team}: ${members.join(' – ') || '(trống)'}`;
-        list.append(li);
-      });
+    let watching = null;
+    async function show(id) {
+      const info = await store.info(id);
+      if (!info) return;
+      $('link').value = linkFor(id);
       $('share').hidden = false;
-      $('link').select();
+      if (watching === id) return;
+      watching = id;
+      store.watchPeople(id, people => {
+        if (watching !== id || !people) return;
+        const tbody = $('progress');
+        tbody.innerHTML = '';
+        let done = 0;
+        const total = info.g.reduce((n, g) => n + g.length, 0);
+        info.o.forEach((team, t) => {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.textContent = team;
+          tr.append(td);
+          info.g.forEach((g, gi) => {
+            const cell = document.createElement('td');
+            const i = g.findIndex((_, k) => teamOf(people, gi, k) === t);
+            if (i >= 0) { cell.textContent = g[i]; done++; }
+            else { cell.textContent = '—'; cell.className = 'empty'; }
+            tr.append(cell);
+          });
+          tbody.append(tr);
+        });
+        $('progressTitle').textContent = `Kết quả · đã quay ${done}/${total}`;
+      });
+    }
+
+    $('make').addEventListener('click', async () => {
+      if (!check()) return;
+      const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl);
+      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o })); } catch (e) {}
+      $('make').disabled = true;
+      try {
+        const id = await store.create({ g: [m, w], o });
+        try { localStorage.setItem(LAST, id); } catch (e) {}
+        notice('');
+        await show(id);
+        $('link').select();
+      } catch (e) {
+        notice('Không tạo được lượt quay. Kiểm tra kết nối mạng và cấu hình Firebase rồi thử lại.');
+      }
+      $('make').disabled = false;
     });
 
     $('copyLink').addEventListener('click', async () => {
@@ -279,19 +345,21 @@
       catch (e) { $('link').select(); btn.textContent = 'Nhấn Ctrl+C để sao chép'; }
       setTimeout(() => { btn.textContent = 'Sao chép link'; }, 1800);
     });
+
+    let last = null;
+    try { last = localStorage.getItem(LAST); } catch (e) {}
+    if (last) show(last).catch(() => {});
   }
 
-  function playMode(data) {
-    const { g: groups, o: options, v } = data;
-    const people = groups.flat(), at = slots(groups, options.length, v).flat();
-    const canvas = $('wheel'), out = $('out'), spinBtn = $('spin'), who = $('who');
-    const key = 'gm-spin-me-' + v, lockKey = 'gm-spin-lock-' + v;
-    let me = null, rot = 0, busy = false, locked = false;
+  function playMode(store, id, info) {
+    const { g: groups, o: options } = info;
+    const who = $('who'), out = $('out'), spinBtn = $('spin'), canvas = $('wheel');
+    const lockKey = 'gm-draw-lock-' + id;
+    let me = null, rot = 0, busy = false, locked = false, shown = false, people = {};
 
     $('play').hidden = false;
     drawWheel(canvas, options);
 
-    const GROUP_LABELS = ['Nam', 'Nữ'];
     const nameBtns = [];
     groups.forEach((g, gi) => {
       const box = document.createElement('div'), h = document.createElement('h3'), row = document.createElement('div');
@@ -299,44 +367,47 @@
       row.className = 'gm-names';
       box.append(h, row);
       $('names').append(box);
-      g.forEach(name => {
-        const i = nameBtns.length, b = document.createElement('button');
+      g.forEach((name, i) => {
+        const b = document.createElement('button');
         b.type = 'button';
         b.textContent = name;
         b.setAttribute('aria-pressed', 'false');
-        b.addEventListener('click', () => pick(i));
+        b.addEventListener('click', () => pick({ gi, i }));
         row.append(b);
-        nameBtns.push(b);
+        nameBtns.push({ gi, i, b });
       });
     });
 
-    function pick(i) {
-      if (busy || locked) return;
-      me = i;
-      nameBtns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-      who.textContent = `2. ${people[i]} bấm quay nhé`;
+    const nameOf = p => groups[p.gi][p.i];
+    const same = (a, b) => a && b && a.gi === b.gi && a.i === b.i;
+
+    function refreshButtons() {
+      nameBtns.forEach(n => {
+        const done = teamOf(people, n.gi, n.i) != null;
+        n.b.classList.toggle('done', done);
+        n.b.setAttribute('aria-pressed', String(same(n, me)));
+        n.b.disabled = busy || locked || done;
+      });
+    }
+
+    function pick(p) {
+      if (busy || locked || teamOf(people, p.gi, p.i) != null) return;
+      me = p;
+      who.textContent = `2. ${nameOf(p)} bấm quay nhé`;
       out.className = 'gm-out pending';
       out.textContent = 'Chưa quay';
       $('mate').hidden = true;
       spinBtn.disabled = false;
-      try { localStorage.setItem(key, String(i)); } catch (e) {}
+      refreshButtons();
     }
 
-    function lockTo(i) {
-      locked = true;
-      nameBtns.forEach(b => { b.disabled = true; });
-      $('lockNote').hidden = false;
-      try { localStorage.setItem(lockKey, String(i)); } catch (e) {}
-    }
-
-    function showResult() {
-      const t = at[me];
-      who.textContent = `Kết quả của ${people[me]}`;
+    function showResult(t) {
+      who.textContent = `Kết quả của ${nameOf(me)}`;
       out.className = 'gm-out';
       out.textContent = options[t];
-      const mates = people.filter((_, i) => i !== me && at[i] === t);
-      $('mate').textContent = mates.length ? `Đồng đội: ${mates.join(', ')}` : '';
-      $('mate').hidden = !mates.length;
+      const mates = groups.flatMap((g, gi) => gi === me.gi ? [] : g.filter((_, i) => teamOf(people, gi, i) === t));
+      $('mate').textContent = mates.length ? `Đồng đội: ${mates.join(', ')}` : 'Đồng đội: chưa quay';
+      $('mate').hidden = false;
       spinBtn.hidden = true;
     }
 
@@ -346,48 +417,105 @@
       return ((360 - ((t + 0.5) * seg + jitter)) % 360 + 360) % 360;
     }
 
-    spinBtn.addEventListener('click', () => {
-      if (me == null || busy || locked) return;
-      lockTo(me);
+    function lockTo(p) {
+      locked = true;
+      $('lockNote').hidden = false;
+      try { localStorage.setItem(lockKey, `${p.gi}:${p.i}`); } catch (e) {}
+      refreshButtons();
+    }
+
+    function showStopped(t) {
+      canvas.style.transition = 'none';
+      rot = stopAngle(t);
+      canvas.style.transform = `rotate(${rot}deg)`;
+      canvas.getBoundingClientRect();
+      canvas.style.transition = '';
+      showResult(t);
+    }
+
+    spinBtn.addEventListener('click', async () => {
+      if (!me || busy || locked) return;
       busy = true;
       spinBtn.disabled = true;
       out.className = 'gm-out pending';
       out.textContent = 'Đang quay…';
-      $('mate').hidden = true;
-      const stop = stopAngle(at[me]);
+      refreshButtons();
+      let t;
+      try {
+        t = await store.claim(id, me.gi, me.i, options.length);
+      } catch (e) {
+        busy = false;
+        out.className = 'gm-out warn';
+        out.textContent = 'Không kết nối được. Kiểm tra mạng rồi bấm quay lại.';
+        spinBtn.disabled = false;
+        refreshButtons();
+        return;
+      }
+      if (t == null) {
+        busy = false;
+        out.className = 'gm-out warn';
+        out.textContent = 'Hết chỗ trong các đội.';
+        refreshButtons();
+        return;
+      }
+      lockTo(me);
+      const stop = stopAngle(t);
       const cur = ((rot % 360) + 360) % 360;
       rot += 360 * (6 + rand(3)) + ((stop - cur + 360) % 360);
       canvas.style.transform = `rotate(${rot}deg)`;
       setTimeout(() => {
         busy = false;
-        showResult();
+        shown = true;
+        showResult(t);
+        refreshButtons();
       }, SPIN_MS + 80);
     });
 
-    let last = null, lockedTo = null;
-    try { last = localStorage.getItem(key); lockedTo = localStorage.getItem(lockKey); } catch (e) {}
-    if (lockedTo != null && people[+lockedTo] != null) {
-      pick(+lockedTo);
-      lockTo(me);
-      canvas.style.transition = 'none';
-      rot = stopAngle(at[me]);
-      canvas.style.transform = `rotate(${rot}deg)`;
-      canvas.getBoundingClientRect();
-      canvas.style.transition = '';
-      showResult();
-    } else if (last != null && people[+last] != null) pick(+last);
+    let saved = null;
+    try { saved = localStorage.getItem(lockKey); } catch (e) {}
+    if (saved) {
+      const [gi, i] = saved.split(':').map(Number);
+      if (groups[gi]?.[i] != null) { me = { gi, i }; locked = true; $('lockNote').hidden = false; }
+    }
+
+    store.watchPeople(id, data => {
+      if (!data) { notice('Mất kết nối tới máy chủ. Tải lại trang để thử lại.'); return; }
+      people = data;
+      if (me && !busy) {
+        const t = teamOf(people, me.gi, me.i);
+        if (locked && t != null) {
+          if (!shown) { showStopped(t); shown = true; }
+          else showResult(t);
+        } else if (!locked && t != null) {
+          me = null;
+          who.textContent = '2. Chọn tên rồi bấm quay';
+          out.className = 'gm-out pending';
+          out.textContent = 'Tên này vừa có người quay. Chọn tên khác.';
+          spinBtn.disabled = true;
+        }
+      }
+      refreshButtons();
+    });
+    refreshButtons();
   }
 
-  let data = null;
-  const r = new URLSearchParams(location.search).get('r');
-  if (r) {
-    try {
-      data = unpack(r);
-      if (!Array.isArray(data.g) || !Array.isArray(data.o) || typeof data.v !== 'number' || data.g.some(g => !Array.isArray(g) || g.length > data.o.length)) data = null;
-    } catch (e) { data = null; }
+  async function start() {
+    const cfg = window.FIREBASE_CONFIG;
+    if (!cfg || !window.firebase) {
+      notice('Trang chưa được kết nối Firebase. Dán firebaseConfig vào file firebase-config.js.');
+      return;
+    }
+    const store = firebaseStore(cfg);
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id) return setupMode(store);
+    if (!/^[a-z0-9]{4,20}$/.test(id)) return notice('Link không hợp lệ. Hỏi lại người tổ chức để lấy link đúng.');
+    let info = null;
+    try { info = await store.info(id); } catch (e) {}
+    if (!info) return notice('Không tìm thấy lượt quay này. Hỏi lại người tổ chức để lấy link đúng.');
+    playMode(store, id, info);
   }
-  if (data) playMode(data);
-  else setupMode();
+
+  start();
 })();
 </script>
 </body>

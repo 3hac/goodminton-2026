@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "draws": {
+      "$id": {
+        ".read": true,
+        "info": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['g', 'o', 'c'])"
+        },
+        "people": {
+          "$gi": {
+            "$p": {
+              ".write": "!data.exists() && root.child('draws/' + $id + '/info').exists()",
+              ".validate": "$gi.matches(/^[01]$/) && $p.matches(/^p[0-9]{1,2}$/) && root.child('draws/' + $id + '/info/g/' + $gi + '/' + $p.replace('p', '')).exists() && newData.isString() && newData.val().matches(/^t[0-9]{1,2}$/) && newData.parent().parent().parent().child('taken/' + $gi + '/' + newData.val()).val() === $p"
+            }
+          }
+        },
+        "taken": {
+          "$gi": {
+            "$t": {
+              ".write": "!data.exists() && root.child('draws/' + $id + '/info').exists()",
+              ".validate": "$gi.matches(/^[01]$/) && $t.matches(/^t[0-9]{1,2}$/) && root.child('draws/' + $id + '/info/o/' + $t.replace('t', '')).exists() && newData.isString() && newData.val().matches(/^p[0-9]{1,2}$/) && newData.parent().parent().parent().child('people/' + $gi + '/' + newData.val()).val() === $t"
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
