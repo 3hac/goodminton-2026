@@ -42,6 +42,10 @@
           <thead><tr><th>Trận</th><th>Đội</th><th>Đội</th></tr></thead>
           <tbody id="progress"></tbody>
         </table>
+        <div class="gm-next">
+          <button type="button" id="toBracket" disabled>Đưa vào sơ đồ thi đấu</button>
+          <p id="toBracketNote" class="gm-note">Nút này dùng được khi tất cả các đội đã quay xong.</p>
+        </div>
       </div>
     </section>
 
@@ -111,6 +115,7 @@
   .gm-table td { padding: 7px 8px; border-bottom: 1px solid #eef3f7; }
   .gm-table td:first-child { font-weight: 700; }
   .gm-table .empty { color: #a9b9c6; }
+  .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 4px; }
 
   #play { display: grid; gap: 22px; padding-top: 18px; }
   .gm-groups { display: grid; gap: 14px; }
@@ -286,7 +291,25 @@
     [teamsEl, matchesEl].forEach(el => el.addEventListener('input', check));
     check();
 
-    let watching = null;
+    let watching = null, lineup = null, confirming = false;
+    const BRACKET = 'goodminton-2026';
+    function readBracket() {
+      try { return JSON.parse(localStorage.getItem(BRACKET)) || {}; } catch (e) { return {}; }
+    }
+    $('toBracket').addEventListener('click', () => {
+      if (!lineup) return;
+      const current = readBracket();
+      const hasScores = current.scores && Object.keys(current.scores).length > 0;
+      if (hasScores && !confirming) {
+        confirming = true;
+        $('toBracket').textContent = 'Bấm lần nữa để thay tên và xoá tỉ số đang có';
+        $('toBracketNote').textContent = 'Sơ đồ thi đấu trên máy này đang có tỉ số. Đổi tên đội sẽ xoá các tỉ số đó.';
+        $('toBracketNote').hidden = false;
+        return;
+      }
+      try { localStorage.setItem(BRACKET, JSON.stringify({ names: lineup, scores: hasScores ? {} : (current.scores || {}) })); } catch (e) {}
+      location.href = './';
+    });
     async function show(id) {
       const info = await store.info(id);
       if (!info || info.t !== 'match') return;
@@ -315,6 +338,18 @@
           tbody.append(tr);
         });
         $('progressTitle').textContent = `Kết quả · đã quay ${done}/${teams.length}`;
+        const fits = info.m.length === 4 && teams.length === 8;
+        const finished = done === teams.length;
+        lineup = fits && finished
+          ? Array.from({ length: 8 }, (_, s) => teams[teams.findIndex((_, j) => slotOf(people, j) === s)] || '')
+          : null;
+        $('toBracket').disabled = !lineup;
+        if (!confirming) {
+          $('toBracketNote').textContent = fits
+            ? 'Nút này dùng được khi tất cả các đội đã quay xong.'
+            : 'Sơ đồ thi đấu có đúng 8 đội và 4 trận ở Vòng 1, nên chỉ đưa vào được khi bốc thăm 8 đội vào 4 trận.';
+          $('toBracketNote').hidden = !!lineup;
+        }
       });
     }
 
