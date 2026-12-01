@@ -142,8 +142,10 @@
   @media (prefers-reduced-motion: reduce) { .gm-wheel canvas { transition-duration: .6s; } }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="bracket-store.js"></script>
 <script>
 (() => {
   const COLORS = ['#0a2fa8', '#117861', '#bd3c65', '#a87518', '#1f7fbf', '#6b3fa0', '#d0632a', '#2e8b57', '#c0392b', '#3b5b92', '#8e6c1a', '#4a8f9b'];
@@ -292,23 +294,34 @@
     check();
 
     let watching = null, lineup = null, confirming = false;
-    const BRACKET = 'goodminton-2026';
-    function readBracket() {
-      try { return JSON.parse(localStorage.getItem(BRACKET)) || {}; } catch (e) { return {}; }
-    }
-    $('toBracket').addEventListener('click', () => {
-      if (!lineup) return;
-      const current = readBracket();
-      const hasScores = current.scores && Object.keys(current.scores).length > 0;
-      if (hasScores && !confirming) {
-        confirming = true;
-        $('toBracket').textContent = 'Bấm lần nữa để thay tên và xoá tỉ số đang có';
-        $('toBracketNote').textContent = 'Sơ đồ thi đấu trên máy này đang có tỉ số. Đổi tên đội sẽ xoá các tỉ số đó.';
-        $('toBracketNote').hidden = false;
-        return;
+    $('toBracket').addEventListener('click', async () => {
+      if (!lineup || !GMBracket.init()) return;
+      const btn = $('toBracket');
+      btn.disabled = true;
+      try {
+        const last = GMBracket.last(), key = last && GMBracket.keyFor(last);
+        const current = key ? await GMBracket.read(last) : null;
+        if (!current) {
+          const id = await GMBracket.create({ names: lineup, scores: {} });
+          location.href = GMBracket.link(id);
+          return;
+        }
+        const hasScores = current.scores && Object.keys(current.scores).length > 0;
+        if (hasScores && !confirming) {
+          confirming = true;
+          btn.textContent = 'Bấm lần nữa để thay tên và xoá tỉ số đang có';
+          $('toBracketNote').textContent = 'Sơ đồ thi đấu trực tiếp đang có tỉ số. Đổi tên đội sẽ xoá các tỉ số đó.';
+          $('toBracketNote').hidden = false;
+          btn.disabled = false;
+          return;
+        }
+        await GMBracket.claim(last, key);
+        await GMBracket.save(last, { names: lineup, scores: hasScores ? {} : (current.scores || {}) });
+        location.href = GMBracket.link(last);
+      } catch (e) {
+        notice('Không đưa được vào sơ đồ thi đấu. Kiểm tra mạng rồi thử lại.');
+        btn.disabled = false;
       }
-      try { localStorage.setItem(BRACKET, JSON.stringify({ names: lineup, scores: hasScores ? {} : (current.scores || {}) })); } catch (e) {}
-      location.href = './';
     });
     async function show(id) {
       const info = await store.info(id);

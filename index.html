@@ -12,12 +12,25 @@
   </header>
   <div class="gm-content">
     <div class="gm-toolbar">
-      <p>Điền tên đội ở Vòng 1. Đội tự chuyển nhánh sau khi bạn nhập tỉ số.</p>
+      <p id="intro">Điền tên đội ở Vòng 1. Đội tự chuyển nhánh sau khi bạn nhập tỉ số.</p>
       <div class="gm-legend" aria-label="Chú thích mũi tên">
         <span data-route="win">Nhánh thắng</span>
         <span data-route="loss">Nhánh thua</span>
       </div>
     </div>
+    <section class="gm-live" id="live" hidden>
+      <p id="liveStatus" class="gm-live-status"></p>
+      <div class="gm-live-actions" id="localActions" hidden>
+        <button type="button" id="goLive">Chia sẻ trực tiếp cho mọi người xem</button>
+        <a id="openLive" hidden>Mở sơ đồ trực tiếp đang có</a>
+      </div>
+      <div class="gm-live-links" id="liveLinks" hidden>
+        <label for="viewLink">Link xem — gửi cho mọi người</label>
+        <div class="gm-live-link"><input id="viewLink" readonly><button type="button" data-copy="viewLink">Sao chép</button></div>
+        <label for="editLink">Link sửa — chỉ giữ cho mình, mở trên máy khác để sửa tiếp</label>
+        <div class="gm-live-link"><input id="editLink" readonly><button type="button" data-copy="editLink">Sao chép</button></div>
+      </div>
+    </section>
     <div class="gm-board">
       <svg class="gm-lines" aria-hidden="true"></svg>
     </div>
@@ -69,6 +82,22 @@
   .gm-legend [data-route="win"]::before, .gm-legend [data-route="loss"]::before { content: ""; display: inline-block; width: 1rem; margin-right: .4rem; vertical-align: middle; border-top: 2px solid var(--gm-win); }
   .gm-legend [data-route="loss"]::before { border-top: 2px dashed var(--gm-loss); }
   .gm-route-help { flex-basis: 100%; }
+  .gm-live { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid #d7e4ee; }
+  .gm-live[hidden] { display: none; }
+  .gm-live-status { margin: 0; color: #486278; font-size: .88rem; }
+  .gm-live-status[data-mode="live"]::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: #1fb26b; vertical-align: .05rem; }
+  .gm-live-status[data-error="true"] { color: var(--gm-loss); font-weight: 650; }
+  .gm-live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .gm-live-actions[hidden], .gm-live-links[hidden], .gm-live a[hidden] { display: none; }
+  .gm-live button { cursor: pointer; border: 0; border-radius: 7px; padding: 8px 14px; font: 700 .85rem "Segoe UI", Arial, sans-serif; color: #142741; background: #ffc928; }
+  .gm-live button:hover { background: #ffd54f; }
+  .gm-live button:disabled { opacity: .5; cursor: wait; }
+  .gm-live a { color: #0a2fa8; font-weight: 650; font-size: .88rem; }
+  .gm-live-links { display: grid; gap: 4px; max-width: 760px; }
+  .gm-live-links label { margin-top: 4px; color: #486278; font-size: .8rem; font-weight: 650; }
+  .gm-live-link { display: flex; gap: 6px; }
+  .gm-live-link input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #c9d9e6; border-radius: 6px; background: #fff; color: #142741; font: inherit; font-size: .8rem; }
+  .gm-row input[readonly] { background: #fff; border-color: #e2eaf1; }
   .gm-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gm-gap); padding-top: 21px; }
   .gm-round { min-width: 0; position: relative; }
   .gm-round h2 { margin: 0 0 13px; padding: 0 0 8px; border-bottom: 2px solid #bfd2e2; font-size: .86rem; font-weight: 800; text-transform: uppercase; letter-spacing: .085em; }
@@ -140,6 +169,11 @@
     }
   }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="bracket-store.js"></script>
 <script>
 (() => {
   const root = document.getElementById('goodminton-2026');
@@ -155,6 +189,7 @@
   ];
   const matches = new Map();
   const names = Array(8).fill('');
+  const nameInputs = [];
   let scores = {};
   function element(tag, className, label) {
     const node = document.createElement(tag);
@@ -186,6 +221,7 @@
           team.placeholder = 'Đội ' + (slot + 1);
           team.setAttribute('aria-label', 'Tên đội ' + (slot + 1));
           team.maxLength = 60;
+          nameInputs[slot] = team;
           team.addEventListener('input', () => {
             names[slot] = team.value;
             refresh();
@@ -228,7 +264,7 @@
       if (scores[id]?.pair !== match.pair) delete scores[id];
       const values = scores[id]?.values ?? ['', ''];
       match.fields.forEach((field, side) => {
-        field.disabled = !ready;
+        field.disabled = !ready || readOnly;
         if (field.value !== values[side]) field.value = values[side];
         if (match.sources) {
           const source = match.sources[side];
@@ -329,11 +365,13 @@
       lines.append(edge);
     }
   }
+  let readOnly = false, live = null, lastSent = null, saveTimer = null;
+  const $ = id => document.getElementById(id);
   function restore(state) {
     if (Array.isArray(state?.names)) {
       names.forEach((_, slot) => {
         names[slot] = state.names[slot] ?? '';
-        matches.get(Math.floor(slot / 2) + 1).teams[slot % 2].value = names[slot];
+        if (nameInputs[slot].value !== names[slot]) nameInputs[slot].value = names[slot];
       });
       scores = state.scores ?? {};
     }
@@ -341,18 +379,101 @@
   }
   function save() {
     const state = {names: [...names], scores};
+    if (live) {
+      if (readOnly) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const current = {names: [...names], scores};
+        lastSent = JSON.stringify(current);
+        GMBracket.save(live, current).catch(() => status('Không lưu được lên máy chủ. Kiểm tra mạng rồi nhập lại.', true));
+      }, 300);
+      return;
+    }
     if (window.openai?.setWidgetState) {
       window.openai.setWidgetState({privateContent: state}).catch(() => {});
       return;
     }
     try { localStorage.setItem(root.id, JSON.stringify(state)); } catch {}
   }
-  window.addEventListener('openai:set_globals', event => restore(event.detail.globals.widgetState?.privateContent));
-  let saved = window.openai?.widgetState?.privateContent;
-  if (!window.openai?.setWidgetState) {
-    try { saved = JSON.parse(localStorage.getItem(root.id)); } catch {}
+  function status(text, error = false) {
+    $('live').hidden = false;
+    $('liveStatus').textContent = text;
+    $('liveStatus').dataset.error = error;
   }
-  restore(saved);
+  function setReadOnly(value) {
+    readOnly = value;
+    nameInputs.forEach(input => { input.readOnly = value; });
+    refresh();
+  }
+  function startLocal() {
+    window.addEventListener('openai:set_globals', event => restore(event.detail.globals.widgetState?.privateContent));
+    let saved = window.openai?.widgetState?.privateContent;
+    if (!window.openai?.setWidgetState) {
+      try { saved = JSON.parse(localStorage.getItem(root.id)); } catch {}
+    }
+    restore(saved);
+    if (!window.GMBracket?.init()) return;
+    status('Sơ đồ này chỉ lưu trên máy bạn. Chia sẻ trực tiếp để mọi người cùng xem tên đội và tỉ số.');
+    $('localActions').hidden = false;
+    const last = GMBracket.last();
+    if (last && GMBracket.keyFor(last)) {
+      $('openLive').href = GMBracket.link(last);
+      $('openLive').hidden = false;
+    }
+    $('goLive').addEventListener('click', async () => {
+      $('goLive').disabled = true;
+      try {
+        const id = await GMBracket.create({names: [...names], scores});
+        location.href = GMBracket.link(id);
+      } catch (e) {
+        status('Không tạo được sơ đồ trực tiếp. Kiểm tra mạng rồi thử lại.', true);
+        $('goLive').disabled = false;
+      }
+    });
+  }
+  function startLive(id, keyFromLink) {
+    live = id;
+    setReadOnly(true);
+    $('intro').textContent = 'Sơ đồ trực tiếp — tên đội và tỉ số cập nhật ngay cho mọi người đang xem.';
+    if (!window.GMBracket?.init()) return status('Không kết nối được máy chủ. Tải lại trang để thử lại.', true);
+    if (keyFromLink) history.replaceState(null, '', GMBracket.link(id));
+    const key = keyFromLink || GMBracket.keyFor(id);
+    status('Đang tải sơ đồ…');
+    let editor = false, loaded = false;
+    const ready = () => {
+      if (!loaded) return;
+      $('liveStatus').dataset.mode = 'live';
+      status(editor
+        ? 'Bạn đang sửa sơ đồ trực tiếp. Tên đội và tỉ số bạn nhập sẽ hiện ngay cho mọi người.'
+        : 'Đang xem trực tiếp. Tên đội và tỉ số do ban tổ chức cập nhật.');
+    };
+    GMBracket.watch(id, state => {
+      if (state === undefined) return status('Mất kết nối tới máy chủ. Tải lại trang để thử lại.', true);
+      if (state === null) return status('Không tìm thấy sơ đồ này. Hỏi lại ban tổ chức để lấy link đúng.', true);
+      if (JSON.stringify(state) !== lastSent) restore(state);
+      loaded = true;
+      ready();
+    });
+    if (!key) return;
+    GMBracket.claim(id, key).then(() => {
+      editor = true;
+      setReadOnly(false);
+      $('viewLink').value = GMBracket.link(id);
+      $('editLink').value = GMBracket.link(id, key);
+      $('liveLinks').hidden = false;
+      ready();
+    }).catch(() => status('Link sửa không đúng nên bạn chỉ xem được sơ đồ này.', true));
+  }
+  root.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+    const input = $(button.dataset.copy);
+    try { await navigator.clipboard.writeText(input.value); button.textContent = 'Đã sao chép ✓'; }
+    catch { input.select(); button.textContent = 'Nhấn Ctrl+C'; }
+    setTimeout(() => { button.textContent = 'Sao chép'; }, 1600);
+  }));
+  const params = new URLSearchParams(location.search);
+  const liveId = params.get('b');
+  if (liveId && /^[a-z0-9]{4,20}$/.test(liveId)) startLive(liveId, params.get('k'));
+  else startLocal();
   drawLines();
   const observer = new ResizeObserver(drawLines);
   observer.observe(board);
