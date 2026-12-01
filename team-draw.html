@@ -46,6 +46,10 @@
           <thead><tr><th>Đội</th><th>Nam</th><th>Nữ</th></tr></thead>
           <tbody id="progress"></tbody>
         </table>
+        <div class="gm-next">
+          <button type="button" id="toMatch" disabled>Lấy tên 2 người làm tên đội → bốc thăm trận</button>
+          <p id="toMatchNote" class="gm-note">Nút này dùng được khi mọi người đã quay xong.</p>
+        </div>
       </div>
     </section>
 
@@ -114,6 +118,7 @@
   .gm-table td { padding: 7px 8px; border-bottom: 1px solid #eef3f7; }
   .gm-table td:first-child { font-weight: 700; }
   .gm-table .empty { color: #a9b9c6; }
+  .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 4px; }
 
   #play { display: grid; gap: 22px; padding-top: 18px; }
   .gm-groups { display: grid; gap: 14px; }
@@ -290,7 +295,17 @@
     [menEl, womenEl, optionsEl].forEach(el => el.addEventListener('input', check));
     check();
 
-    let watching = null;
+    let watching = null, pairs = [];
+    $('toMatch').addEventListener('click', () => {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('gm-match-setup')); } catch (e) {}
+      const matches = saved?.matches || Array.from({ length: Math.ceil(pairs.length / 2) }, (_, i) => `Trận ${i + 1}`);
+      try {
+        localStorage.setItem('gm-match-setup', JSON.stringify({ teams: pairs, matches }));
+        localStorage.removeItem('gm-match-last');
+      } catch (e) {}
+      location.href = 'match-draw.html';
+    });
     async function show(id) {
       const info = await store.info(id);
       if (!info) return;
@@ -304,21 +319,27 @@
         tbody.innerHTML = '';
         let done = 0;
         const total = info.g.reduce((n, g) => n + g.length, 0);
+        pairs = [];
         info.o.forEach((team, t) => {
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.textContent = team;
           tr.append(td);
+          const members = [];
           info.g.forEach((g, gi) => {
             const cell = document.createElement('td');
             const i = g.findIndex((_, k) => teamOf(people, gi, k) === t);
-            if (i >= 0) { cell.textContent = g[i]; done++; }
+            if (i >= 0) { cell.textContent = g[i]; done++; members.push(g[i]); }
             else { cell.textContent = '—'; cell.className = 'empty'; }
             tr.append(cell);
           });
+          if (members.length) pairs.push(members.join(' & '));
           tbody.append(tr);
         });
         $('progressTitle').textContent = `Kết quả · đã quay ${done}/${total}`;
+        const finished = done === total;
+        $('toMatch').disabled = !finished;
+        $('toMatchNote').hidden = finished;
       });
     }
 
