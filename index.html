@@ -460,11 +460,8 @@
       src[name] = m;
       return name;
     });
-    try {
-      localStorage.setItem('gm-match-setup', JSON.stringify({ teams, matches: ['Trận 6'], target: { type: 'r2', bracket: live || 'local', src } }));
-      localStorage.removeItem('gm-match-last');
-    } catch {}
-    location.href = 'match-draw.html';
+    try { localStorage.setItem('gm-bye-setup', JSON.stringify({ teams, target: { type: 'r2', bracket: live || 'local', src } })); } catch {}
+    location.href = 'match-draw.html?bye=1';
   }
   function drawLines() {
     lines.replaceChildren();
@@ -718,7 +715,7 @@
     const next = +button.dataset.format;
     if (next === format || readOnly) return;
     if (Object.keys(scores).length && !button.dataset.confirm) {
-      button.dataset.confirm = '';
+      button.dataset.confirm = '1';
       button.textContent = 'Bấm lần nữa: đổi và xoá tỉ số';
       return;
     }

@@ -439,16 +439,11 @@
     const teamsEl = $('teams'), matchesEl = $('matches');
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
-    if (saved?.target?.type === 'r2' && saved.teams?.length === 3) return byeMode(saved.target, saved.teams);
     $('setup').hidden = false;
     const def = (n, len) => Array.from({ length: len }, (_, i) => `${n} ${i + 1}`);
     teamsEl.value = (saved?.teams || def('Đội', 8)).join('\n');
     matchesEl.value = (saved?.matches || def('Trận', 4)).join('\n');
-    const target = saved?.target?.type === 'r2' ? saved.target : null;
-    if (target) {
-      $('targetNote').textContent = 'Bốc thăm miễn đấu Vòng 2 cho sơ đồ thi đấu 7 đội: 2 đội đấu Trận 6, 1 đội được miễn đấu vào thẳng Nhóm 1–1.';
-      $('targetNote').hidden = false;
-    }
+    const target = null;
 
     function check() {
       const t = lines(teamsEl), m = lines(matchesEl), st = $('setupStatus');
@@ -758,6 +753,12 @@
       return;
     }
     const store = firebaseStore(cfg);
+    if (new URLSearchParams(location.search).has('bye')) {
+      let bye = null;
+      try { bye = JSON.parse(localStorage.getItem('gm-bye-setup')); } catch (e) {}
+      if (bye?.target?.type === 'r2' && bye.teams?.length === 3) return byeMode(bye.target, bye.teams);
+      return notice('Không có lượt bốc thăm miễn đấu nào đang chờ. Mở nút "Bốc thăm miễn đấu" trên sơ đồ thi đấu.');
+    }
     const id = new URLSearchParams(location.search).get('id');
     if (!id) return setupMode(store);
     if (!/^[a-z0-9]{4,20}$/.test(id)) return notice('Link không hợp lệ. Hỏi lại người tổ chức để lấy link đúng.');
