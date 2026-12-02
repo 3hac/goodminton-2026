@@ -474,7 +474,7 @@
         const parsed = parseSource(code);
         if (!parsed) return;
         const previous = matches.get(parsed.m);
-        const loss = parsed.r === 'l' || previous.fx.kind === 'loss';
+        const loss = parsed.r === 'l' || (previous.fx.bye && previous.fx.kind === 'loss');
         const source = {from: parsed.m, loss};
         const originRow = previous.rows[Math.min(parsed.r === 'w' ? 0 : 1, previous.rows.length - 1)].getBoundingClientRect();
         const targetRow = match.rows[side].getBoundingClientRect();
