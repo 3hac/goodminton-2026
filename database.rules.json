@@ -23,6 +23,14 @@
             }
           }
         },
+        "seen": {
+          "$gi": {
+            "$p": {
+              ".write": "!data.exists() && root.child('draws/' + $id + '/people/' + $gi + '/' + $p).exists()",
+              ".validate": "newData.val() === true"
+            }
+          }
+        },
         "$other": {
           ".validate": false
         }

@@ -38,6 +38,10 @@
             <span>Đội <small>mỗi dòng một đội</small></span>
             <textarea id="options" rows="9" spellcheck="false"></textarea>
           </label>
+          <label class="gm-fixed">
+            <span>Cặp cố định <small>không bắt buộc · mỗi dòng một cặp "Nam &amp; Nữ" · luôn chung một đội, đội được chọn ngẫu nhiên</small></span>
+            <textarea id="fixed" rows="2" spellcheck="false" placeholder="Ví dụ: Đức Hiếu &amp; Nhibi"></textarea>
+          </label>
         </div>
         <div class="gm-row">
           <p id="setupStatus" class="gm-note"></p>
@@ -131,6 +135,7 @@
   .gm-card { display: grid; gap: 16px; padding: clamp(16px, 2.4vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px #12305a0d, 0 8px 24px #12305a0a; }
   .gm-card h3 { margin: 0; color: var(--ink); font: 700 1.25rem/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; }
 
+  .gm-setup .gm-fixed { grid-column: 1 / -1; }
   .gm-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
   .gm-setup-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 720px) { .gm-setup, .gm-setup-2 { grid-template-columns: 1fr; } }
@@ -238,6 +243,15 @@
           }
         }
         throw new Error('create failed');
+      },
+      watchSeen(id, cb) {
+        ref(`draws/${id}/seen`).on('value', s => cb(s.val() || {}), () => {});
+      },
+      async markSeen(id, gi, i) {
+        await ref(`draws/${id}/seen/${gi}/p${i}`).set(true);
+      },
+      async place(id, updates) {
+        await ref(`draws/${id}`).update(updates);
       },
       async info(id) {
         return (await ref(`draws/${id}/info`).once('value')).val();
@@ -349,13 +363,30 @@
 
   function setupMode(store) {
     $('setup').hidden = false;
-    const menEl = $('men'), womenEl = $('women'), optionsEl = $('options');
+    const menEl = $('men'), womenEl = $('women'), optionsEl = $('options'), fixedEl = $('fixed');
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
     const def = (n, len) => Array.from({ length: len }, (_, i) => `${n} ${i + 1}`);
     menEl.value = (saved?.men || def('Nam', 8)).join('\n');
     womenEl.value = (saved?.women || def('Nữ', 8)).join('\n');
     optionsEl.value = (saved?.options || def('Đội', 8)).join('\n');
+    fixedEl.value = (saved?.fixed || []).join('\n');
+
+    // Pairs that stay together: each line "Nam & Nữ" -> [man index, woman index].
+    function fixedPairs(m, w) {
+      const pairs = [], used = new Set();
+      for (const line of lines(fixedEl)) {
+        const parts = line.split('&').map(x => x.trim());
+        if (parts.length !== 2 || !parts[0] || !parts[1]) return { error: `Cặp cố định "${line}" cần viết dạng "Nam & Nữ".` };
+        const mi = m.indexOf(parts[0]), wi = w.indexOf(parts[1]);
+        if (mi < 0) return { error: `Không thấy "${parts[0]}" trong danh sách Nam.` };
+        if (wi < 0) return { error: `Không thấy "${parts[1]}" trong danh sách Nữ.` };
+        if (used.has('m' + mi) || used.has('w' + wi)) return { error: `Một người chỉ ở được một cặp cố định.` };
+        used.add('m' + mi); used.add('w' + wi);
+        pairs.push([mi, wi]);
+      }
+      return { pairs };
+    }
 
     function check() {
       const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl), st = $('setupStatus');
@@ -367,13 +398,18 @@
       else if (m.length > o.length || w.length > o.length) { msg = `Mỗi đội chỉ có 1 nam và 1 nữ — cần ít nhất ${Math.max(m.length, w.length)} đội.`; ok = false; }
       else if (dupP) { msg = 'Có tên bị trùng — mỗi người cần một tên riêng.'; ok = false; }
       else if (dupO) { msg = 'Có tên đội bị trùng.'; ok = false; }
-      else if (m.length !== w.length) msg += ' · số nam và nữ chưa bằng nhau, sẽ có đội thiếu người';
+      else if (fixedPairs(m, w).error) { msg = fixedPairs(m, w).error; ok = false; }
+      else {
+        const n = fixedPairs(m, w).pairs.length;
+        if (n) msg += ` · ${n} cặp cố định`;
+        if (m.length !== w.length) msg += ' · số nam và nữ chưa bằng nhau, sẽ có đội thiếu người';
+      }
       st.textContent = msg;
       st.className = ok ? 'gm-note' : 'gm-note warn';
       $('make').disabled = !ok;
       return ok;
     }
-    [menEl, womenEl, optionsEl].forEach(el => el.addEventListener('input', check));
+    [menEl, womenEl, optionsEl, fixedEl].forEach(el => el.addEventListener('input', check));
     check();
 
     let watching = null, pairs = [];
@@ -425,10 +461,23 @@
     $('make').addEventListener('click', async () => {
       if (!check()) return;
       const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl);
-      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o })); } catch (e) {}
+      const { pairs } = fixedPairs(m, w);
+      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o, fixed: lines(fixedEl) })); } catch (e) {}
       $('make').disabled = true;
       try {
-        const id = await store.create({ g: [m, w], o });
+        const id = await store.create(pairs.length ? { g: [m, w], o, f: pairs } : { g: [m, w], o });
+        if (pairs.length) {
+          // Each fixed pair takes one team chosen at random; the rest of the draw fills the other teams.
+          const teams = [...o.keys()];
+          for (let i = teams.length - 1; i > 0; i--) { const j = rand(i + 1); [teams[i], teams[j]] = [teams[j], teams[i]]; }
+          const updates = {};
+          pairs.forEach(([mi, wi], k) => {
+            const t = teams[k];
+            updates[`people/0/p${mi}`] = 't' + t; updates[`taken/0/t${t}`] = 'p' + mi;
+            updates[`people/1/p${wi}`] = 't' + t; updates[`taken/1/t${t}`] = 'p' + wi;
+          });
+          await store.place(id, updates);
+        }
         try { localStorage.setItem(LAST, id); } catch (e) {}
         notice('');
         await show(id);
@@ -462,6 +511,9 @@
     document.fonts?.load('700 48px "Barlow Condensed"').then(() => drawWheel(canvas, options)).catch(() => {});
 
     const nameBtns = [];
+    const fixed = new Set((info.f || []).flatMap(([mi, wi]) => ['0:' + mi, '1:' + wi]));
+    let seen = {};
+    const spun = (gi, i) => teamOf(people, gi, i) != null && (!fixed.has(gi + ':' + i) || Boolean(seen?.[gi]?.['p' + i]));
     groups.forEach((g, gi) => {
       const box = document.createElement('div'), h = document.createElement('h3'), row = document.createElement('div');
       h.textContent = GROUP_LABELS[gi] || `Nhóm ${gi + 1}`;
@@ -484,7 +536,7 @@
 
     function refreshButtons() {
       nameBtns.forEach(n => {
-        const done = teamOf(people, n.gi, n.i) != null;
+        const done = spun(n.gi, n.i);
         n.b.classList.toggle('done', done);
         n.b.setAttribute('aria-pressed', String(same(n, me)));
         n.b.disabled = busy || locked || done;
@@ -492,7 +544,7 @@
     }
 
     function pick(p) {
-      if (busy || locked || teamOf(people, p.gi, p.i) != null) return;
+      if (busy || locked || spun(p.gi, p.i)) return;
       me = p;
       who.textContent = `${nameOf(p)} bấm quay nhé`;
       out.className = 'gm-out pending';
@@ -560,6 +612,7 @@
         return;
       }
       lockTo(me);
+      if (fixed.has(me.gi + ':' + me.i)) store.markSeen(id, me.gi, me.i).catch(() => {});
       const stop = stopAngle(t);
       const cur = ((rot % 360) + 360) % 360;
       rot += 360 * (6 + rand(3)) + ((stop - cur + 360) % 360);
@@ -579,6 +632,7 @@
       if (groups[gi]?.[i] != null) { me = { gi, i }; locked = true; $('lockNote').hidden = false; }
     }
 
+    store.watchSeen(id, data => { seen = data; refreshButtons(); });
     store.watchPeople(id, data => {
       if (!data) { notice('Mất kết nối tới máy chủ. Tải lại trang để thử lại.'); return; }
       people = data;
@@ -587,7 +641,7 @@
         if (locked && t != null) {
           if (!shown) { showStopped(t); shown = true; }
           else showResult(t);
-        } else if (!locked && t != null) {
+        } else if (!locked && t != null && !fixed.has(me.gi + ':' + me.i)) {
           me = null;
           who.textContent = 'Chọn tên rồi bấm quay';
           out.className = 'gm-out pending';
