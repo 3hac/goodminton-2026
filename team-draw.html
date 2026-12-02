@@ -38,10 +38,16 @@
             <span>Đội <small>mỗi dòng một đội</small></span>
             <textarea id="options" rows="9" spellcheck="false"></textarea>
           </label>
-          <label class="gm-fixed">
-            <span>Cặp cố định <small>không bắt buộc · mỗi dòng một cặp "Nam &amp; Nữ" · luôn chung một đội, đội được chọn ngẫu nhiên</small></span>
-            <textarea id="fixed" rows="2" spellcheck="false" placeholder="Ví dụ: Đức Hiếu &amp; Nhibi"></textarea>
-          </label>
+          <div class="gm-fixed">
+            <span class="gm-fixed-title">Cặp cố định <small>không bắt buộc · luôn chung một đội, đội được chọn ngẫu nhiên</small></span>
+            <div class="gm-fixed-add">
+              <select id="fixMan" aria-label="Chọn nam cho cặp cố định"></select>
+              <span aria-hidden="true">&amp;</span>
+              <select id="fixWoman" aria-label="Chọn nữ cho cặp cố định"></select>
+              <button type="button" id="fixAdd">Thêm cặp</button>
+            </div>
+            <ul id="fixedList" class="gm-fixed-list"></ul>
+          </div>
         </div>
         <div class="gm-row">
           <p id="setupStatus" class="gm-note"></p>
@@ -135,7 +141,20 @@
   .gm-card { display: grid; gap: 16px; padding: clamp(16px, 2.4vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px #12305a0d, 0 8px 24px #12305a0a; }
   .gm-card h3 { margin: 0; color: var(--ink); font: 700 1.25rem/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; }
 
-  .gm-setup .gm-fixed { grid-column: 1 / -1; }
+  .gm-setup .gm-fixed { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .gm-fixed-title { color: var(--ink); font: 700 1rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+  .gm-fixed-title small { color: var(--muted); font: 400 .78rem/1 "Be Vietnam Pro", sans-serif; letter-spacing: 0; text-transform: none; }
+  .gm-fixed-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .gm-fixed-add > span { color: var(--muted); font-weight: 700; }
+  .gm-fixed-add select { flex: 1 1 160px; min-width: 0; padding: 10px 12px; border: 1px solid #cfdbe7; border-radius: 10px; background: var(--soft); color: inherit; font: 500 .95rem "Be Vietnam Pro", "Segoe UI", sans-serif; }
+  .gm-fixed-add select:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px #1d4fd826; }
+  .gm-fixed-add button { padding: 10px 16px; font-size: .95rem; }
+  .gm-fixed-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .gm-fixed-list:empty { display: none; }
+  .gm-fixed-list li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #eef3ff; border: 1px solid #c3d3f7; color: var(--navy); font-weight: 600; }
+  .gm-fixed-list li.bad { background: #fdebf0; border-color: #f4c3d1; color: var(--loss); }
+  .gm-fixed-list button { padding: 2px 9px; border-radius: 999px; background: #fff; color: inherit; box-shadow: none; font: 700 1rem/1.2 "Be Vietnam Pro", sans-serif; letter-spacing: 0; }
+  .gm-fixed-list button:hover:not(:disabled) { background: #fff; transform: none; box-shadow: 0 0 0 2px #c3d3f7; }
   .gm-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
   .gm-setup-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 720px) { .gm-setup, .gm-setup-2 { grid-template-columns: 1fr; } }
@@ -363,30 +382,68 @@
 
   function setupMode(store) {
     $('setup').hidden = false;
-    const menEl = $('men'), womenEl = $('women'), optionsEl = $('options'), fixedEl = $('fixed');
+    const menEl = $('men'), womenEl = $('women'), optionsEl = $('options');
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
     const def = (n, len) => Array.from({ length: len }, (_, i) => `${n} ${i + 1}`);
     menEl.value = (saved?.men || def('Nam', 8)).join('\n');
     womenEl.value = (saved?.women || def('Nữ', 8)).join('\n');
     optionsEl.value = (saved?.options || def('Đội', 8)).join('\n');
-    fixedEl.value = (saved?.fixed || []).join('\n');
-
-    // Pairs that stay together: each line "Nam & Nữ" -> [man index, woman index].
+    // Fixed pairs are picked from the two name lists, so nobody has to type "Nam & Nữ" by hand.
+    let fixedList = (saved?.fixed || []).map(line => line.split('&').map(x => x.trim())).filter(x => x.length === 2 && x[0] && x[1]);
+    const fixedLines = () => fixedList.map(([a, b]) => `${a} & ${b}`);
     function fixedPairs(m, w) {
-      const pairs = [], used = new Set();
-      for (const line of lines(fixedEl)) {
-        const parts = line.split('&').map(x => x.trim());
-        if (parts.length !== 2 || !parts[0] || !parts[1]) return { error: `Cặp cố định "${line}" cần viết dạng "Nam & Nữ".` };
-        const mi = m.indexOf(parts[0]), wi = w.indexOf(parts[1]);
-        if (mi < 0) return { error: `Không thấy "${parts[0]}" trong danh sách Nam.` };
-        if (wi < 0) return { error: `Không thấy "${parts[1]}" trong danh sách Nữ.` };
-        if (used.has('m' + mi) || used.has('w' + wi)) return { error: `Một người chỉ ở được một cặp cố định.` };
-        used.add('m' + mi); used.add('w' + wi);
+      const pairs = [];
+      for (const [man, woman] of fixedList) {
+        const mi = m.indexOf(man), wi = w.indexOf(woman);
+        if (mi < 0) return { error: `"${man}" không còn trong danh sách Nam — xoá cặp này hoặc thêm lại tên.` };
+        if (wi < 0) return { error: `"${woman}" không còn trong danh sách Nữ — xoá cặp này hoặc thêm lại tên.` };
         pairs.push([mi, wi]);
       }
       return { pairs };
     }
+    function renderFixed() {
+      const m = lines(menEl), w = lines(womenEl);
+      const takenM = new Set(fixedList.map(x => x[0])), takenW = new Set(fixedList.map(x => x[1]));
+      const fill = (sel, names, taken, label) => {
+        const keep = sel.value;
+        sel.innerHTML = '';
+        const first = document.createElement('option');
+        first.value = ''; first.textContent = label;
+        sel.append(first);
+        names.filter(n => !taken.has(n)).forEach(n => {
+          const o = document.createElement('option');
+          o.value = n; o.textContent = n;
+          sel.append(o);
+        });
+        sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+      };
+      fill($('fixMan'), m, takenM, '— Chọn nam —');
+      fill($('fixWoman'), w, takenW, '— Chọn nữ —');
+      $('fixAdd').disabled = !$('fixMan').value || !$('fixWoman').value;
+      const list = $('fixedList');
+      list.innerHTML = '';
+      fixedList.forEach(([man, woman], k) => {
+        const li = document.createElement('li');
+        if (!m.includes(man) || !w.includes(woman)) li.className = 'bad';
+        li.append(`${man} & ${woman}`);
+        const x = document.createElement('button');
+        x.type = 'button'; x.textContent = '×';
+        x.setAttribute('aria-label', `Bỏ cặp ${man} & ${woman}`);
+        x.addEventListener('click', () => { fixedList.splice(k, 1); renderFixed(); check(); });
+        li.append(x);
+        list.append(li);
+      });
+    }
+    $('fixMan').addEventListener('change', renderFixed);
+    $('fixWoman').addEventListener('change', renderFixed);
+    $('fixAdd').addEventListener('click', () => {
+      const man = $('fixMan').value, woman = $('fixWoman').value;
+      if (!man || !woman) return;
+      fixedList.push([man, woman]);
+      $('fixMan').value = ''; $('fixWoman').value = '';
+      renderFixed(); check();
+    });
 
     function check() {
       const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl), st = $('setupStatus');
@@ -409,7 +466,8 @@
       $('make').disabled = !ok;
       return ok;
     }
-    [menEl, womenEl, optionsEl, fixedEl].forEach(el => el.addEventListener('input', check));
+    [menEl, womenEl, optionsEl].forEach(el => el.addEventListener('input', () => { renderFixed(); check(); }));
+    renderFixed();
     check();
 
     let watching = null, pairs = [];
@@ -462,7 +520,7 @@
       if (!check()) return;
       const m = lines(menEl), w = lines(womenEl), o = lines(optionsEl);
       const { pairs } = fixedPairs(m, w);
-      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o, fixed: lines(fixedEl) })); } catch (e) {}
+      try { localStorage.setItem(STORE, JSON.stringify({ men: m, women: w, options: o, fixed: fixedLines() })); } catch (e) {}
       $('make').disabled = true;
       try {
         const id = await store.create(pairs.length ? { g: [m, w], o, f: pairs } : { g: [m, w], o });
