@@ -62,6 +62,20 @@
       </div>
     </section>
 
+    <section id="r2" hidden>
+      <p class="gm-lead">3 đội thua ở Vòng 1 cùng vào vòng quay. Người tổ chức bấm <b>Quay</b>: đội được chọn miễn đấu, vào thẳng Nhóm 1–1. Hai đội còn lại đấu Trận 6.</p>
+      <div class="gm-card gm-stage">
+        <h3 class="gm-step-title"><span id="r2who">Bốc thăm miễn đấu Vòng 2</span></h3>
+        <div class="gm-wheel"><canvas id="r2wheel" width="760" height="760"></canvas></div>
+        <div class="gm-ticket">
+          <p id="r2out" class="gm-out pending">Chưa quay</p>
+          <p id="r2mate" class="gm-mate" hidden></p>
+        </div>
+        <button type="button" id="r2spin">Quay</button>
+        <button type="button" id="r2apply" hidden>Đưa vào sơ đồ thi đấu</button>
+      </div>
+    </section>
+
     <section id="play" hidden>
       <div class="gm-card gm-step">
         <h3 class="gm-step-title"><span class="gm-step-no">1</span>Đội của bạn là?</h3>
@@ -158,6 +172,8 @@
   .gm-table .empty { color: #a6b5c4; }
   .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 
+  #r2 { display: grid; gap: 18px; max-width: 560px; justify-self: center; width: 100%; }
+  #r2apply { min-width: 240px; }
   #play { display: grid; gap: 20px; align-items: start; }
   @media (min-width: 900px) { #play { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); } }
   .gm-step-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -350,11 +366,81 @@
     return url.href;
   }
 
+  // Round-2 bye of the 7-team bracket: the organizer spins one wheel holding the three round-1 losers.
+  // The team it lands on gets the bye; the other two play Trận 6. Nothing is shared, so no link is needed.
+  function byeMode(target, teams) {
+    $('r2').hidden = false;
+    const canvas = $('r2wheel'), out = $('r2out'), mate = $('r2mate'), spin = $('r2spin'), apply = $('r2apply');
+    const key = 'gm-r2-bye-' + target.bracket + '-' + teams.join('|');
+    const LOCAL = 'goodminton-2026';
+    drawWheel(canvas, teams);
+    document.fonts?.load('700 48px "Barlow Condensed"').then(() => drawWheel(canvas, teams)).catch(() => {});
+    const angle = i => {
+      const seg = 360 / teams.length;
+      const jitter = (rand(1000) / 1000 - 0.5) * seg * 0.7;
+      return ((360 - ((i + 0.5) * seg + jitter)) % 360 + 360) % 360;
+    };
+    const show = i => {
+      $('r2who').textContent = 'Kết quả bốc thăm';
+      out.className = 'gm-out';
+      out.textContent = teams[i];
+      mate.textContent = `Miễn đấu, vào thẳng Nhóm 1–1 · Trận 6: ${teams.filter((_, k) => k !== i).join(' vs ')}`;
+      mate.hidden = false;
+      spin.hidden = true;
+      apply.hidden = false;
+    };
+    let chosen = null;
+    try { const v = localStorage.getItem(key); if (v != null && teams[+v] != null) chosen = +v; } catch (e) {}
+    if (chosen != null) {
+      canvas.style.transition = 'none';
+      canvas.style.transform = `rotate(${angle(chosen)}deg)`;
+      canvas.getBoundingClientRect();
+      canvas.style.transition = '';
+      show(chosen);
+    }
+    spin.addEventListener('click', () => {
+      if (chosen != null) return;
+      chosen = rand(teams.length);
+      try { localStorage.setItem(key, String(chosen)); } catch (e) {}
+      spin.disabled = true;
+      out.className = 'gm-out pending';
+      out.textContent = 'Đang quay…';
+      canvas.style.transform = `rotate(${360 * (6 + rand(3)) + angle(chosen)}deg)`;
+      setTimeout(() => show(chosen), SPIN_MS + 80);
+    });
+    apply.addEventListener('click', async () => {
+      const order = [...teams.filter((_, k) => k !== chosen), teams[chosen]];
+      const draw2 = order.map(name => target.src?.[name]);
+      if (!draw2.every(Boolean)) return notice('Tên đội không khớp với sơ đồ thi đấu. Mở lại nút bốc thăm từ sơ đồ.');
+      apply.disabled = true;
+      try {
+        if (target.bracket === 'local') {
+          let current = {};
+          try { current = JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch (e) {}
+          localStorage.setItem(LOCAL, JSON.stringify({ ...current, draw2 }));
+          location.href = './';
+          return;
+        }
+        if (!GMBracket.init()) throw new Error('no firebase');
+        const bkey = GMBracket.keyFor(target.bracket);
+        const current = bkey ? await GMBracket.read(target.bracket) : null;
+        if (!current) throw new Error('no bracket');
+        await GMBracket.claim(target.bracket, bkey);
+        await GMBracket.save(target.bracket, { ...current, draw2 });
+        location.href = GMBracket.link(target.bracket);
+      } catch (e) {
+        notice('Không đưa được vào sơ đồ thi đấu. Kiểm tra mạng và link sửa sơ đồ rồi thử lại.');
+        apply.disabled = false;
+      }
+    });
+  }
+
   function setupMode(store) {
-    $('setup').hidden = false;
     const teamsEl = $('teams'), matchesEl = $('matches');
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+    if (saved?.target?.type === 'r2' && saved.teams?.length === 3) return byeMode(saved.target, saved.teams);
+    $('setup').hidden = false;
     const def = (n, len) => Array.from({ length: len }, (_, i) => `${n} ${i + 1}`);
     teamsEl.value = (saved?.teams || def('Đội', 8)).join('\n');
     matchesEl.value = (saved?.matches || def('Trận', 4)).join('\n');
