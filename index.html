@@ -16,6 +16,11 @@
   <div class="gm-content">
     <div class="gm-toolbar">
       <p id="intro">Điền tên đội ở Vòng 1. Đội tự chuyển nhánh sau khi bạn nhập tỉ số.</p>
+      <div class="gm-format" id="format" hidden role="group" aria-label="Số đội">
+        <span>Số đội</span>
+        <button type="button" data-format="8">8 đội</button>
+        <button type="button" data-format="7">7 đội</button>
+      </div>
       <div class="gm-legend" aria-label="Chú thích mũi tên">
         <span data-route="win">Nhánh thắng</span>
         <span data-route="loss">Nhánh thua</span>
@@ -157,6 +162,20 @@
   .gm-lines[data-focus] .gm-edge { opacity: .14; }
   .gm-lines[data-focus] .gm-edge.is-active { opacity: 1; }
   .gm-lines .gm-edge.is-active .gm-stroke { stroke-width: 2.6; }
+  .gm-format { display: flex; align-items: center; gap: 6px; }
+  .gm-format[hidden] { display: none; }
+  .gm-format span { color: #5d6f85; font-size: .82rem; margin-right: 2px; }
+  .gm-format button { cursor: pointer; border: 1px solid #cfdbe7; border-radius: 999px; padding: 6px 12px; background: #fff; color: #0b2a8f; font: 700 .9rem/1 var(--gm-display); letter-spacing: .05em; text-transform: uppercase; }
+  .gm-format button[aria-pressed="true"] { background: #0b2a8f; border-color: #0b2a8f; color: #fff; }
+  .gm-format button[data-confirm] { background: #fdebf0; border-color: #f4c3d1; color: #c23a5e; text-transform: none; letter-spacing: 0; font-family: "Be Vietnam Pro", sans-serif; font-size: .78rem; }
+  .gm-match[data-bye] { border-style: dashed; border-left-style: solid; border-left-color: #8a9bb0; background: #f4f7fb; }
+  .gm-match[data-bye] .gm-match-name { color: #4c5f76; }
+  .gm-match[data-bye] .gm-result { color: #4c5f76; background: #e7edf4; }
+  .gm-drawbox { display: grid; gap: 6px; margin-top: 8px; }
+  .gm-drawbox[hidden] { display: none; }
+  .gm-drawbox button { cursor: pointer; border: 0; border-radius: 8px; padding: 8px 10px; background: #ffc928; color: #0f1f38; box-shadow: 0 2px 0 #e8ad00; font: 700 .92rem/1 var(--gm-display); letter-spacing: .05em; text-transform: uppercase; }
+  .gm-drawbox button:hover { background: #ffd34d; }
+  .gm-drawbox small { color: #5d6f85; font-size: .76rem; line-height: 1.35; }
   .gm-match.is-linked { box-shadow: 0 0 0 2px #1d4fd855, 0 6px 16px #12305a14; }
   @media (min-width: 900px) {
     .gm-stack { grid-template-rows: repeat(4, minmax(150px, auto)); gap: 0; }
@@ -228,101 +247,184 @@
   const root = document.getElementById('goodminton-2026');
   const board = root.querySelector('.gm-board');
   const lines = root.querySelector('.gm-lines');
-  const groups = [
-    ['Vòng 1', [[1,1],[2,2],[3,3],[4,4]]],
-    ['Vòng 2', [[5,1,[1,2],'Nhóm 1–0'],[6,2,[-1,-2],'Nhóm 0–1','Loại · 0–2','loss'],
-      [7,3,[3,4],'Nhóm 1–0'],[8,4,[-3,-4],'Nhóm 0–1','Loại · 0–2','loss']]],
-    ['Vòng 3', [[9,2,[-7,6],'Nhóm 1–1','Loại · 1–2'],[10,3,[-5,8],'Nhóm 1–1','Loại · 1–2']]],
-    ['Bán kết', [[11,1,[5,9]],[12,4,[7,10]]]],
-    ['Chung kết', [[14,2,[11,12],'Chung kết','Vô địch','final'],[13,3,[-11,-12],'Tranh hạng 3','Hạng 3','bronze']]]
-  ];
+  // A fixture is a match (two rows, scores) or a bye card (one row, no score). Sources name the match
+  // and which of its teams feeds a row: '5w' winner of match 5, '7l' loser, 'b1w' the team on bye card b1.
+  // 'D0'..'D2' are the round-2 bye draw in the 7-team format: the losers of matches 1-3 in drawn order.
+  const FORMATS = {
+    8: {
+      rule: 'Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. Hai đội thua bán kết tranh hạng 3.',
+      rounds: [
+        ['Vòng 1', [{id: '1', pos: 1, slots: [0, 1]}, {id: '2', pos: 2, slots: [2, 3]}, {id: '3', pos: 3, slots: [4, 5]}, {id: '4', pos: 4, slots: [6, 7]}]],
+        ['Vòng 2', [{id: '5', pos: 1, src: ['1w', '2w'], group: 'Nhóm 1–0'},
+          {id: '6', pos: 2, src: ['1l', '2l'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'},
+          {id: '7', pos: 3, src: ['3w', '4w'], group: 'Nhóm 1–0'},
+          {id: '8', pos: 4, src: ['3l', '4l'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'}]],
+        ['Vòng 3', [{id: '9', pos: 2, src: ['7l', '6w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true},
+          {id: '10', pos: 3, src: ['5l', '8w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true}]],
+        ['Bán kết', [{id: '11', pos: 1, src: ['5w', '9w']}, {id: '12', pos: 4, src: ['7w', '10w']}]],
+        ['Chung kết', [{id: '14', pos: 2, src: ['11w', '12w'], group: 'Chung kết', award: 'Vô địch', kind: 'final'},
+          {id: '13', pos: 3, src: ['11l', '12l'], group: 'Tranh hạng 3', award: 'Hạng 3', kind: 'bronze'}]]
+      ]
+    },
+    7: {
+      rule: 'Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. 2 lượt miễn đấu do bốc thăm, tính như một trận thắng. Hai đội thua bán kết tranh hạng 3.',
+      rounds: [
+        ['Vòng 1', [{id: '1', pos: 1, slots: [0, 1]}, {id: '2', pos: 2, slots: [2, 3]}, {id: '3', pos: 3, slots: [4, 5]},
+          {id: 'b1', pos: 4, slots: [6], bye: true, group: 'Bốc thăm', award: 'Được vào thẳng Nhóm 1–0'}]],
+        ['Vòng 2', [{id: '4', pos: 1, src: ['1w', '2w'], group: 'Nhóm 1–0'},
+          {id: '6', pos: 2, src: ['D0', 'D1'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'},
+          {id: 'b2', pos: 3, src: ['D2'], bye: true, draw: true, group: 'Bốc thăm', award: 'Được vào thẳng Nhóm 1–1', kind: 'loss'},
+          {id: '5', pos: 4, src: ['3w', 'b1w'], group: 'Nhóm 1–0'}]],
+        ['Vòng 3', [{id: '7', pos: 2, src: ['4l', 'b2w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true},
+          {id: '8', pos: 3, src: ['5l', '6w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true}]],
+        ['Bán kết', [{id: '9', pos: 1, src: ['4w', '8w']}, {id: '10', pos: 4, src: ['5w', '7w']}]],
+        ['Chung kết', [{id: '12', pos: 2, src: ['9w', '10w'], group: 'Chung kết', award: 'Vô địch', kind: 'final'},
+          {id: '11', pos: 3, src: ['9l', '10l'], group: 'Tranh hạng 3', award: 'Hạng 3', kind: 'bronze'}]]
+      ]
+    }
+  };
   const matches = new Map();
   const names = Array(8).fill('');
-  const nameInputs = [];
+  let nameInputs = [];
   let scores = {};
+  let format = 8, draw2 = null, outcomesNow = {};
+  let readOnly = false, live = null, lastSent = null, saveTimer = null;
+  const $ = id => document.getElementById(id);
   function element(tag, className, label) {
     const node = document.createElement(tag);
     node.className = className;
     if (label) node.textContent = label;
     return node;
   }
-  for (const [round, fixtures] of groups) {
-    const section = element('section', 'gm-round');
-    const stack = element('div', 'gm-stack');
-    section.append(element('h2', '', round), stack);
-    board.append(section);
-    for (const [id, position, sources, group, award, kind] of fixtures) {
-      const card = element('div', 'gm-match');
-      card.style.setProperty('--gm-row', position);
-      if (kind) card.dataset.kind = kind;
-      const heading = element('strong', 'gm-title');
-      heading.append(element('span', 'gm-match-name', 'Trận ' + id));
-      if (group) heading.append(element('span', 'gm-group', group));
-      card.append(heading);
-      const teams = [];
-      const fields = [];
-      const rows = [];
-      for (let side = 0; side < 2; side++) {
-        const row = element('div', 'gm-row');
-        const slot = (id - 1) * 2 + side;
-        const team = sources ? element('span', 'gm-team gm-participant') : element('input', 'gm-participant');
-        if (!sources) {
-          team.placeholder = 'Đội ' + (slot + 1);
-          team.setAttribute('aria-label', 'Tên đội ' + (slot + 1));
-          team.maxLength = 60;
-          nameInputs[slot] = team;
-          team.addEventListener('input', () => {
-            names[slot] = team.value;
-            refresh();
-            save();
-          });
-        }
-        const field = element('input', 'gm-score');
-        field.inputMode = 'numeric';
-        field.maxLength = 3;
-        field.placeholder = '–';
-        field.setAttribute('aria-label', 'Tỉ số trận ' + id + ', đội ' + (side + 1));
-        field.addEventListener('input', () => {
-          field.value = field.value.replace(/[^0-9]/g, '');
-          scores[id] = { pair: matches.get(id).pair, values: fields.map(input => input.value) };
-          refresh();
-          save();
-        });
-        fields.push(field);
-        teams.push(team);
-        rows.push(row);
-        row.append(team, field);
-        card.append(row);
-      }
-      const result = element('span', 'gm-result');
-      if (award) result.dataset.award = id < 13 ? 'out' : 'place';
-      result.setAttribute('aria-live', 'polite');
-      card.append(result);
-      stack.append(card);
-      matches.set(id, {card, sources, teams, fields, rows, result, award});
+  function parseSource(code) {
+    if (code[0] === 'D') {
+      const m = draw2?.[+code.slice(1)];
+      return m ? {m: String(m), r: 'l'} : null;
     }
+    return {m: code.slice(0, -1), r: code.slice(-1)};
+  }
+  function build(next) {
+    format = next;
+    board.querySelectorAll('.gm-round').forEach(node => node.remove());
+    matches.clear();
+    nameInputs = [];
+    root.querySelector('.gm-rule').textContent = FORMATS[format].rule;
+    for (const [round, fixtures] of FORMATS[format].rounds) {
+      const section = element('section', 'gm-round');
+      const stack = element('div', 'gm-stack');
+      section.append(element('h2', '', round), stack);
+      board.append(section);
+      for (const fx of fixtures) {
+        const card = element('div', 'gm-match');
+        card.style.setProperty('--gm-row', fx.pos);
+        if (fx.kind) card.dataset.kind = fx.kind;
+        if (fx.bye) card.dataset.bye = '';
+        const heading = element('strong', 'gm-title');
+        heading.append(element('span', 'gm-match-name', fx.bye ? 'Miễn đấu' : 'Trận ' + fx.id));
+        if (fx.group) heading.append(element('span', 'gm-group', fx.group));
+        card.append(heading);
+        const teams = [], fields = [], rows = [];
+        const count = fx.bye ? 1 : 2;
+        for (let side = 0; side < count; side++) {
+          const row = element('div', 'gm-row');
+          const team = fx.slots ? element('input', 'gm-participant') : element('span', 'gm-team gm-participant');
+          if (fx.slots) {
+            const slot = fx.slots[side];
+            team.placeholder = 'Đội ' + (slot + 1);
+            team.setAttribute('aria-label', 'Tên đội ' + (slot + 1));
+            team.maxLength = 60;
+            team.readOnly = readOnly;
+            team.value = names[slot];
+            nameInputs[slot] = team;
+            team.addEventListener('input', () => {
+              names[slot] = team.value;
+              refresh();
+              save();
+            });
+          }
+          row.append(team);
+          if (!fx.bye) {
+            const field = element('input', 'gm-score');
+            field.inputMode = 'numeric';
+            field.maxLength = 3;
+            field.placeholder = '–';
+            field.setAttribute('aria-label', 'Tỉ số trận ' + fx.id + ', đội ' + (side + 1));
+            field.addEventListener('input', () => {
+              field.value = field.value.replace(/[^0-9]/g, '');
+              scores[fx.id] = { pair: matches.get(fx.id).pair, values: fields.map(input => input.value) };
+              refresh();
+              save();
+            });
+            fields.push(field);
+            row.append(field);
+          } else {
+            row.style.gridTemplateColumns = '1fr';
+          }
+          teams.push(team);
+          rows.push(row);
+          card.append(row);
+        }
+        const result = element('span', 'gm-result');
+        if (fx.out) result.dataset.award = 'out';
+        else if (fx.kind === 'final' || fx.kind === 'bronze') result.dataset.award = 'place';
+        result.setAttribute('aria-live', 'polite');
+        card.append(result);
+        let drawBox = null;
+        if (fx.draw) {
+          drawBox = element('div', 'gm-drawbox');
+          const button = element('button', '', 'Bốc thăm miễn đấu');
+          button.type = 'button';
+          button.addEventListener('click', startDraw2);
+          drawBox.append(button, element('small', '', ''));
+          card.append(drawBox);
+        }
+        stack.append(card);
+        matches.set(fx.id, {fx, card, teams, fields, rows, result, drawBox});
+        card.addEventListener('mouseenter', () => highlight(fx.id));
+        card.addEventListener('mouseleave', () => highlight(null));
+        observer?.observe(card);
+      }
+    }
+    root.querySelectorAll('[data-format]').forEach(button => {
+      button.setAttribute('aria-pressed', String(+button.dataset.format === format));
+      delete button.dataset.confirm;
+      button.textContent = button.dataset.format + ' đội';
+    });
+  }
+  function pendingText(code, parsed) {
+    if (!parsed) return 'Chờ bốc thăm';
+    if (parsed.m[0] === 'b') return 'Đội miễn đấu';
+    return (parsed.r === 'w' ? 'Thắng trận ' : 'Thua trận ') + parsed.m;
   }
   function refresh() {
     const outcomes = {};
     for (const [id, match] of matches) {
-      const participants = match.sources
-        ? match.sources.map(source => outcomes[Math.abs(source)]?.[source > 0 ? 0 : 1])
-        : [(id - 1) * 2, (id - 1) * 2 + 1];
+      const fx = match.fx;
+      const parsed = fx.src?.map(parseSource);
+      const participants = fx.slots
+        ? [...fx.slots]
+        : parsed.map(src => src ? outcomes[src.m]?.[src.r === 'w' ? 0 : 1] : undefined);
       const ready = participants.every(slot => slot !== undefined && names[slot].trim());
+      if (fx.src) {
+        match.teams.forEach((team, side) => {
+          team.textContent = participants[side] === undefined ? pendingText(fx.src[side], parsed[side]) : names[participants[side]].trim();
+          team.dataset.pending = participants[side] === undefined;
+          team.title = team.textContent;
+        });
+      }
+      if (fx.bye) {
+        if (ready) outcomes[id] = [participants[0]];
+        const label = ready ? fx.award : '';
+        if (match.result.textContent !== label) match.result.textContent = label;
+        match.result.title = label;
+        continue;
+      }
       match.pair = ready ? participants.join(',') : '';
       if (scores[id]?.pair !== match.pair) delete scores[id];
       const values = scores[id]?.values ?? ['', ''];
       match.fields.forEach((field, side) => {
         field.disabled = !ready || readOnly;
         if (field.value !== values[side]) field.value = values[side];
-        if (match.sources) {
-          const source = match.sources[side];
-          match.teams[side].textContent = participants[side] === undefined
-            ? (source > 0 ? 'Thắng trận ' : 'Thua trận ') + Math.abs(source)
-            : names[participants[side]].trim();
-          match.teams[side].dataset.pending = participants[side] === undefined;
-          match.teams[side].title = match.teams[side].textContent;
-        }
       });
       const complete = ready && values.every(value => value !== '');
       const tied = complete && Number(values[0]) === Number(values[1]);
@@ -332,13 +434,37 @@
       match.rows.forEach((row, side) => {
         row.dataset.winner = Boolean(outcomes[id] && outcomes[id][0] === participants[side]);
       });
-      const awardSlot = outcomes[id]?.[id < 13 ? 1 : 0];
+      const awardSlot = outcomes[id]?.[fx.out ? 1 : 0];
       const label = tied ? 'Cần tỉ số phân thắng thua'
-        : match.award ? match.award + (awardSlot === undefined ? '' : ' · ' + names[awardSlot].trim()) : '';
+        : fx.award ? fx.award + (awardSlot === undefined ? '' : ' · ' + names[awardSlot].trim()) : '';
       if (match.result.textContent !== label) match.result.textContent = label;
       match.result.title = label;
       match.result.dataset.tied = tied;
     }
+    outcomesNow = outcomes;
+    for (const match of matches.values()) {
+      if (!match.drawBox) continue;
+      const losersKnown = ['1', '2', '3'].every(m => outcomes[m]);
+      const button = match.drawBox.querySelector('button'), note = match.drawBox.querySelector('small');
+      match.drawBox.hidden = Boolean(draw2);
+      button.hidden = !losersKnown || readOnly;
+      note.textContent = losersKnown
+        ? (readOnly ? 'Đang chờ ban tổ chức bốc thăm.' : '3 đội thua vòng 1 cùng quay: 2 đội đấu Trận 6, 1 đội được miễn đấu.')
+        : 'Bốc thăm khi Trận 1, 2, 3 có kết quả: 2 đội thua đấu Trận 6, 1 đội được miễn đấu.';
+    }
+  }
+  function startDraw2() {
+    const src = {};
+    const teams = ['1', '2', '3'].map(m => {
+      const name = names[outcomesNow[m][1]].trim();
+      src[name] = m;
+      return name;
+    });
+    try {
+      localStorage.setItem('gm-match-setup', JSON.stringify({ teams, matches: ['Trận 6'], target: { type: 'r2', bracket: live || 'local', src } }));
+      localStorage.removeItem('gm-match-last');
+    } catch {}
+    location.href = 'match-draw.html';
   }
   function drawLines() {
     lines.replaceChildren();
@@ -347,9 +473,13 @@
     const edges = [];
     const columns = [...board.querySelectorAll('.gm-stack')].map(stack => stack.getBoundingClientRect().left - bounds.left);
     for (const [id, match] of matches) {
-      match.sources?.forEach((source, side) => {
-        const previous = matches.get(Math.abs(source));
-        const originRow = previous.rows[source > 0 ? 0 : 1].getBoundingClientRect();
+      match.fx.src?.forEach((code, side) => {
+        const parsed = parseSource(code);
+        if (!parsed) return;
+        const previous = matches.get(parsed.m);
+        const loss = parsed.r === 'l' || previous.fx.kind === 'loss';
+        const source = {from: parsed.m, loss};
+        const originRow = previous.rows[Math.min(parsed.r === 'w' ? 0 : 1, previous.rows.length - 1)].getBoundingClientRect();
         const targetRow = match.rows[side].getBoundingClientRect();
         const x1 = previous.card.getBoundingClientRect().right - bounds.left;
         edges.push({
@@ -434,8 +564,8 @@
       const {source, target, x2, end} = edge;
       const g = document.createElementNS(svg, 'g');
       g.classList.add('gm-edge');
-      g.dataset.kind = source > 0 ? 'win' : 'loss';
-      g.dataset.from = Math.abs(source);
+      g.dataset.kind = source.loss ? 'loss' : 'win';
+      g.dataset.from = source.from;
       g.dataset.to = target;
       const d = pathFor(edge);
       const halo = document.createElementNS(svg, 'path');
@@ -450,7 +580,7 @@
       path.setAttribute('stroke', 'currentColor');
       path.setAttribute('stroke-width', '1.7');
       path.setAttribute('stroke-linejoin', 'round');
-      if (source < 0) path.setAttribute('stroke-dasharray', '4 3');
+      if (source.loss) path.setAttribute('stroke-dasharray', '4 3');
       const arrow = document.createElementNS(svg, 'path');
       arrow.setAttribute('d', `M ${x2 - 8} ${end - 3.5} L ${x2 - 2} ${end} L ${x2 - 8} ${end + 3.5} Z`);
       arrow.setAttribute('fill', 'currentColor');
@@ -471,35 +601,32 @@
     lines.dataset.focus = id;
     const linked = new Set([id]);
     lines.querySelectorAll('.gm-edge').forEach(edge => {
-      const active = edge.dataset.from === String(id) || edge.dataset.to === String(id);
+      const active = edge.dataset.from === id || edge.dataset.to === id;
       edge.classList.toggle('is-active', active);
-      if (active) { linked.add(+edge.dataset.from); linked.add(+edge.dataset.to); }
+      if (active) { linked.add(edge.dataset.from); linked.add(edge.dataset.to); }
     });
     matches.forEach((match, matchId) => match.card.classList.toggle('is-linked', matchId !== id && linked.has(matchId)));
   }
-  matches.forEach((match, id) => {
-    match.card.addEventListener('mouseenter', () => highlight(id));
-    match.card.addEventListener('mouseleave', () => highlight(null));
-  });
-  let readOnly = false, live = null, lastSent = null, saveTimer = null;
-  const $ = id => document.getElementById(id);
   function restore(state) {
     if (Array.isArray(state?.names)) {
-      names.forEach((_, slot) => {
-        names[slot] = state.names[slot] ?? '';
-        if (nameInputs[slot].value !== names[slot]) nameInputs[slot].value = names[slot];
-      });
+      const next = state.format === 7 ? 7 : 8;
+      names.forEach((_, slot) => { names[slot] = state.names[slot] ?? ''; });
       scores = state.scores ?? {};
+      draw2 = Array.isArray(state.draw2) ? state.draw2 : null;
+      if (next !== format) build(next);
+      nameInputs.forEach((input, slot) => { if (input && input.value !== names[slot]) input.value = names[slot]; });
     }
     refresh();
+    drawLines();
   }
+  const snapshot = () => ({format, names: [...names], scores, draw2});
   function save() {
-    const state = {names: [...names], scores};
+    const state = snapshot();
     if (live) {
       if (readOnly) return;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
-        const current = {names: [...names], scores};
+        const current = snapshot();
         lastSent = JSON.stringify(current);
         GMBracket.save(live, current).catch(() => status('Không lưu được lên máy chủ. Kiểm tra mạng rồi nhập lại.', true));
       }, 300);
@@ -518,7 +645,8 @@
   }
   function setReadOnly(value) {
     readOnly = value;
-    nameInputs.forEach(input => { input.readOnly = value; });
+    nameInputs.forEach(input => { if (input) input.readOnly = value; });
+    $('format').hidden = value;
     refresh();
   }
   function startLocal() {
@@ -539,7 +667,7 @@
     $('goLive').addEventListener('click', async () => {
       $('goLive').disabled = true;
       try {
-        const id = await GMBracket.create({names: [...names], scores});
+        const id = await GMBracket.create(snapshot());
         location.href = GMBracket.link(id);
       } catch (e) {
         status('Không tạo được sơ đồ trực tiếp. Kiểm tra mạng rồi thử lại.', true);
@@ -586,14 +714,31 @@
     catch { input.select(); button.textContent = 'Nhấn Ctrl+C'; }
     setTimeout(() => { button.textContent = 'Sao chép'; }, 1600);
   }));
+  root.querySelectorAll('[data-format]').forEach(button => button.addEventListener('click', () => {
+    const next = +button.dataset.format;
+    if (next === format || readOnly) return;
+    if (Object.keys(scores).length && !button.dataset.confirm) {
+      button.dataset.confirm = '';
+      button.textContent = 'Bấm lần nữa: đổi và xoá tỉ số';
+      return;
+    }
+    scores = {};
+    draw2 = null;
+    build(next);
+    refresh();
+    drawLines();
+    save();
+  }));
+  const observer = new ResizeObserver(drawLines);
+  observer.observe(board);
+  build(8);
+  $('format').hidden = false;
   const params = new URLSearchParams(location.search);
   const liveId = params.get('b');
   if (liveId && /^[a-z0-9]{4,20}$/.test(liveId)) startLive(liveId, params.get('k'));
   else startLocal();
+  refresh();
   drawLines();
-  const observer = new ResizeObserver(drawLines);
-  observer.observe(board);
-  matches.forEach(match => observer.observe(match.card));
 })();
 </script>
 </body>

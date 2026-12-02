@@ -24,6 +24,7 @@
 
     <section id="setup" hidden>
       <p class="gm-lead">Nhập danh sách đội và các trận, bấm <b>Tạo lượt quay</b> rồi gửi link cho mọi người. Đại diện mỗi đội mở link, chọn tên đội và quay — mỗi trận có 2 đội.</p>
+      <p id="targetNote" class="gm-info" hidden></p>
       <div class="gm-card">
         <div class="gm-setup gm-setup-2">
           <label>
@@ -122,6 +123,7 @@
   .gm-lead b { color: var(--ink); }
   .gm-note { margin: 0; color: var(--muted); font-size: .86rem; }
   .gm-note.warn { color: var(--loss); font-weight: 600; }
+  .gm-info { margin: 0; padding: 12px 16px; border-radius: 10px; background: #e8efff; border: 1px solid #c3d3f7; color: var(--navy); font-weight: 600; }
   .gm-banner { margin: 0; padding: 12px 16px; border-radius: 10px; background: #fdebf0; border: 1px solid #f4c3d1; color: var(--loss); font-weight: 600; }
 
   .gm-card { display: grid; gap: 16px; padding: clamp(16px, 2.4vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px #12305a0d, 0 8px 24px #12305a0a; }
@@ -195,6 +197,7 @@
 (() => {
   const COLORS = ['#0b2a8f', '#0f7a5f', '#c23a5e', '#c48a12', '#1d6fb8', '#5b3fa0', '#d2642a', '#2d8a6e', '#b23a3a', '#3b5b92', '#8a6d1d', '#2f8a9b'];
   const PER_MATCH = 2;
+  const BYE = 'Miễn đấu';
   const SPIN_MS = 5000;
   const STORE = 'gm-match-setup';
   const LAST = 'gm-match-last';
@@ -213,8 +216,9 @@
     $('notice').hidden = !text;
   }
 
-  // Same Firebase layout as team-draw.html, with one group (the teams) and two slots per match:
-  // info.o lists every slot ("Trận 1", "Trận 1", "Trận 2", ...), so slot s belongs to match floor(s / 2).
+  // Same Firebase layout as team-draw.html, with one group (the teams). info.o lists every slot by its
+  // label ("Trận 1", "Trận 1", "Trận 2", ..., and one "Miễn đấu" slot when the number of teams is odd);
+  // info.m lists the distinct labels, which are the wheel's segments.
   function firebaseStore(cfg) {
     firebase.initializeApp(cfg);
     const db = firebase.database();
@@ -268,7 +272,7 @@
     return v ? +v.slice(1) : null;
   }
 
-  const matchOf = s => Math.floor(s / PER_MATCH);
+  const slotsOf = (info, label) => info.o.map((x, s) => x === label ? s : -1).filter(s => s >= 0);
 
   function drawWheel(canvas, options) {
     const ctx = canvas.getContext('2d'), size = canvas.width, c = size / 2, n = options.length, seg = 2 * Math.PI / n;
@@ -354,17 +358,27 @@
     const def = (n, len) => Array.from({ length: len }, (_, i) => `${n} ${i + 1}`);
     teamsEl.value = (saved?.teams || def('Đội', 8)).join('\n');
     matchesEl.value = (saved?.matches || def('Trận', 4)).join('\n');
+    const target = saved?.target?.type === 'r2' ? saved.target : null;
+    if (target) {
+      $('targetNote').textContent = 'Bốc thăm miễn đấu Vòng 2 cho sơ đồ thi đấu 7 đội: 2 đội đấu Trận 6, 1 đội được miễn đấu vào thẳng Nhóm 1–1.';
+      $('targetNote').hidden = false;
+    }
 
     function check() {
       const t = lines(teamsEl), m = lines(matchesEl), st = $('setupStatus');
-      const cap = m.length * PER_MATCH;
+      const bye = t.length % 2 === 1;
+      const cap = m.length * PER_MATCH + (bye ? 1 : 0);
       let msg = `${t.length} đội · ${m.length} trận · mỗi trận ${PER_MATCH} đội`, ok = true;
       if (!t.length || !m.length) { msg = 'Nhập ít nhất 1 đội và 1 trận.'; ok = false; }
       else if (t.length > 99 || cap > 99) { msg = 'Tối đa 99 đội và 49 trận.'; ok = false; }
-      else if (t.length > cap) { msg = `${m.length} trận chỉ đủ chỗ cho ${cap} đội — cần ít nhất ${Math.ceil(t.length / PER_MATCH)} trận.`; ok = false; }
+      else if (t.length > cap) { msg = `${m.length} trận chỉ đủ chỗ cho ${cap} đội — cần ít nhất ${Math.floor(t.length / PER_MATCH)} trận.`; ok = false; }
       else if (new Set(t).size !== t.length) { msg = 'Có tên đội bị trùng.'; ok = false; }
       else if (new Set(m).size !== m.length) { msg = 'Có tên trận bị trùng.'; ok = false; }
-      else if (t.length < cap) msg += ` · còn trống ${cap - t.length} chỗ`;
+      else if (m.includes(BYE)) { msg = `Không đặt tên trận là "${BYE}" — ô này được thêm tự động khi số đội lẻ.`; ok = false; }
+      else {
+        if (bye) msg += ` · số đội lẻ nên có thêm 1 ô "${BYE}": đội quay trúng được miễn đấu`;
+        if (t.length < cap) msg += ` · còn trống ${cap - t.length} chỗ`;
+      }
       st.textContent = msg;
       st.className = ok ? 'gm-note' : 'gm-note warn';
       $('make').disabled = !ok;
@@ -373,16 +387,34 @@
     [teamsEl, matchesEl].forEach(el => el.addEventListener('input', check));
     check();
 
-    let watching = null, lineup = null, confirming = false;
+    let watching = null, handoff = null, confirming = false;
+    const LOCAL = 'goodminton-2026';
+    const readLocal = () => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch (e) { return {}; } };
     $('toBracket').addEventListener('click', async () => {
-      if (!lineup || !GMBracket.init()) return;
+      if (!handoff || !GMBracket.init()) return;
       const btn = $('toBracket');
       btn.disabled = true;
       try {
+        if (handoff.kind === 'r2') {
+          const where = handoff.bracket;
+          if (where === 'local') {
+            localStorage.setItem(LOCAL, JSON.stringify({ ...readLocal(), draw2: handoff.draw2 }));
+            location.href = './';
+            return;
+          }
+          const key = GMBracket.keyFor(where);
+          const current = key ? await GMBracket.read(where) : null;
+          if (!current) throw new Error('no bracket');
+          await GMBracket.claim(where, key);
+          await GMBracket.save(where, { ...current, draw2: handoff.draw2 });
+          location.href = GMBracket.link(where);
+          return;
+        }
+        const fresh = { format: handoff.format, names: handoff.names, scores: {}, draw2: null };
         const last = GMBracket.last(), key = last && GMBracket.keyFor(last);
         const current = key ? await GMBracket.read(last) : null;
         if (!current) {
-          const id = await GMBracket.create({ names: lineup, scores: {} });
+          const id = await GMBracket.create(fresh);
           location.href = GMBracket.link(id);
           return;
         }
@@ -396,10 +428,10 @@
           return;
         }
         await GMBracket.claim(last, key);
-        await GMBracket.save(last, { names: lineup, scores: hasScores ? {} : (current.scores || {}) });
+        await GMBracket.save(last, fresh);
         location.href = GMBracket.link(last);
       } catch (e) {
-        notice('Không đưa được vào sơ đồ thi đấu. Kiểm tra mạng rồi thử lại.');
+        notice('Không đưa được vào sơ đồ thi đấu. Kiểm tra mạng và link sửa sơ đồ rồi thử lại.');
         btn.disabled = false;
       }
     });
@@ -413,46 +445,62 @@
       const teams = info.g[0];
       store.watchPeople(id, people => {
         if (watching !== id || !people) return;
+        const teamIn = s => teams[teams.findIndex((_, j) => slotOf(people, j) === s)];
         const tbody = $('progress');
         tbody.innerHTML = '';
         let done = 0;
-        info.m.forEach((match, mi) => {
+        info.m.forEach(match => {
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.textContent = match;
           tr.append(td);
+          const slots = slotsOf(info, match);
           for (let k = 0; k < PER_MATCH; k++) {
             const cell = document.createElement('td');
-            const i = teams.findIndex((_, j) => slotOf(people, j) === mi * PER_MATCH + k);
-            if (i >= 0) { cell.textContent = teams[i]; done++; }
-            else { cell.textContent = '—'; cell.className = 'empty'; }
+            const name = slots[k] === undefined ? undefined : teamIn(slots[k]);
+            if (name) { cell.textContent = name; done++; }
+            else { cell.textContent = slots[k] === undefined ? '' : '—'; cell.className = 'empty'; }
             tr.append(cell);
           }
           tbody.append(tr);
         });
         $('progressTitle').textContent = `Kết quả · đã quay ${done}/${teams.length}`;
-        const fits = info.m.length === 4 && teams.length === 8;
         const finished = done === teams.length;
-        lineup = fits && finished
-          ? Array.from({ length: 8 }, (_, s) => teams[teams.findIndex((_, j) => slotOf(people, j) === s)] || '')
-          : null;
-        $('toBracket').disabled = !lineup;
+        const target = info.target?.type === 'r2' ? info.target : null;
+        let note;
+        handoff = null;
+        if (target) {
+          const draw2 = [0, 1, 2].map(s => target.src?.[teamIn(s)]);
+          note = 'Nút này dùng được khi cả 3 đội đã quay xong.';
+          if (finished && draw2.every(Boolean)) handoff = { kind: 'r2', bracket: target.bracket, draw2 };
+          else if (finished) note = 'Tên đội đã bị sửa nên không khớp với sơ đồ thi đấu. Mở lại nút bốc thăm từ sơ đồ.';
+        } else if (!info.bye && info.m.length === 4 && teams.length === 8) {
+          note = 'Nút này dùng được khi tất cả các đội đã quay xong.';
+          if (finished) handoff = { kind: 'lineup', format: 8, names: Array.from({ length: 8 }, (_, s) => teamIn(s) || '') };
+        } else if (info.bye && info.m.length === 4 && teams.length === 7) {
+          note = 'Nút này dùng được khi tất cả các đội đã quay xong.';
+          if (finished) handoff = { kind: 'lineup', format: 7, names: [...Array.from({ length: 7 }, (_, s) => teamIn(s) || ''), ''] };
+        } else {
+          note = 'Sơ đồ thi đấu dùng 8 đội vào 4 trận, hoặc 7 đội vào 3 trận và 1 ô miễn đấu.';
+        }
+        $('toBracket').disabled = !handoff;
         if (!confirming) {
-          $('toBracketNote').textContent = fits
-            ? 'Nút này dùng được khi tất cả các đội đã quay xong.'
-            : 'Sơ đồ thi đấu có đúng 8 đội và 4 trận ở Vòng 1, nên chỉ đưa vào được khi bốc thăm 8 đội vào 4 trận.';
-          $('toBracketNote').hidden = !!lineup;
+          $('toBracketNote').textContent = note;
+          $('toBracketNote').hidden = !!handoff;
         }
       });
     }
 
     $('make').addEventListener('click', async () => {
       if (!check()) return;
-      const t = lines(teamsEl), m = lines(matchesEl);
-      try { localStorage.setItem(STORE, JSON.stringify({ teams: t, matches: m })); } catch (e) {}
+      const t = lines(teamsEl), m = lines(matchesEl), bye = t.length % 2 === 1;
+      try { localStorage.setItem(STORE, JSON.stringify({ teams: t, matches: m, target })); } catch (e) {}
       $('make').disabled = true;
       try {
-        const id = await store.create({ t: 'match', g: [t], m, o: m.flatMap(x => Array(PER_MATCH).fill(x)) });
+        const o = [...m.flatMap(x => Array(PER_MATCH).fill(x)), ...(bye ? [BYE] : [])];
+        const info = { t: 'match', g: [t], m: bye ? [...m, BYE] : m, o, bye };
+        if (target) info.target = target;
+        const id = await store.create(info);
         try { localStorage.setItem(LAST, id); } catch (e) {}
         notice('');
         await show(id);
@@ -479,6 +527,7 @@
     const teams = info.g[0], matches = info.m, nSlots = info.o.length;
     const who = $('who'), out = $('out'), spinBtn = $('spin'), canvas = $('wheel');
     const lockKey = 'gm-match-lock-' + id;
+    const matchOf = s => matches.indexOf(info.o[s]);
     let me = null, rot = 0, busy = false, locked = false, shown = false, people = {};
 
     $('play').hidden = false;
@@ -525,7 +574,8 @@
       out.className = 'gm-out';
       out.textContent = matches[mi];
       const rivals = teams.filter((_, i) => i !== me && slotOf(people, i) != null && matchOf(slotOf(people, i)) === mi);
-      $('mate').textContent = rivals.length ? `Đối thủ: ${rivals.join(', ')}` : 'Đối thủ: chưa quay';
+      if (matches[mi] === BYE) $('mate').textContent = info.target?.type === 'r2' ? 'Được vào thẳng Nhóm 1–1' : 'Được vào thẳng Vòng 2 (Nhóm 1–0)';
+      else $('mate').textContent = rivals.length ? `Đối thủ: ${rivals.join(', ')}` : 'Đối thủ: chưa quay';
       $('mate').hidden = false;
       spinBtn.hidden = true;
     }

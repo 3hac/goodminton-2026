@@ -378,9 +378,7 @@
 
     let watching = null, pairs = [];
     $('toMatch').addEventListener('click', () => {
-      let saved = null;
-      try { saved = JSON.parse(localStorage.getItem('gm-match-setup')); } catch (e) {}
-      const matches = saved?.matches || Array.from({ length: Math.ceil(pairs.length / 2) }, (_, i) => `Trận ${i + 1}`);
+      const matches = Array.from({ length: Math.floor(pairs.length / 2) }, (_, i) => `Trận ${i + 1}`);
       try {
         localStorage.setItem('gm-match-setup', JSON.stringify({ teams: pairs, matches }));
         localStorage.removeItem('gm-match-last');
