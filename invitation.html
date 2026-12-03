@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thư mời · Goodminton 2026</title>
-  <meta name="description" content="Thư mời Giải cầu lông Goodminton lần thứ 2 — 2026. Hẹn bạn lúc 18:00, Thứ Tư 09/12/2026 tại Nhà Máy A34, Hà Nội.">
+  <meta name="description" content="Thư mời Giải cầu lông Goodminton lần thứ 2 — 2026. Hẹn Anh/Chị lúc 18:00, Thứ Tư 09/12/2026 tại Nhà Máy A34, Hà Nội.">
   <meta property="og:title" content="Thư mời · Goodminton 2026">
   <meta property="og:description" content="Giải cầu lông Goodminton lần thứ 2 · 18:00, Thứ Tư 09/12/2026 · Nhà Máy A34, Hà Nội.">
   <meta property="og:image" content="assets/header.jpg">
@@ -323,8 +323,8 @@
       <p class="eyebrow">Thư mời</p>
       <h1 id="event-title" tabindex="-1"><span class="title-line"><span class="title-part" data-glow="GIẢI CẦU LÔNG" style="--delay:75ms">GIẢI CẦU LÔNG</span> <span class="title-part" data-glow="GOODMINTON" style="--delay:155ms">GOODMINTON</span></span> <span class="edition" style="--delay:235ms"><span class="edition-badge">LẦN THỨ 2</span><span class="edition-sep" aria-hidden="true"></span><span class="edition-year">2026</span></span></h1>
       <div class="invitation" style="--delay:310ms">
-        <p class="recipient" id="recipient">Trân trọng kính mời bạn</p>
-        <p>Hân hạnh đón <span class="you">bạn</span> đến dự giải cầu lông Goodminton 2026. Hẹn gặp <span class="you">bạn</span> trên sân để cùng thi đấu, cổ vũ và chia sẻ niềm vui sau mỗi trận cầu!</p>
+        <p class="recipient" id="recipient">Trân trọng kính mời Anh/Chị</p>
+        <p>Hân hạnh đón <span class="you">Anh/Chị</span> đến dự giải cầu lông Goodminton 2026. Hẹn gặp <span class="you">Anh/Chị</span> trên sân để cùng thi đấu, cổ vũ và chia sẻ niềm vui sau mỗi trận cầu!</p>
       </div>
     </header>
     <div class="content">
@@ -417,7 +417,7 @@
     function updateCountdown() {
       const now = Date.now();
       if (now >= starts) {
-        const message = now < ends ? "Giải đang diễn ra" : "Cảm ơn bạn đã tham gia";
+        const message = now < ends ? "Giải đang diễn ra" : `Cảm ơn ${recipient || "Anh/Chị"} đã tham gia`;
         if (byId("countdown-label").textContent !== message) byId("countdown-label").textContent = message;
         byId("digits").hidden = true;
         return;
