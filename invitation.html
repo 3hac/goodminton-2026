@@ -437,10 +437,7 @@
     document.documentElement.classList.add("js");
     const hero = document.querySelector(".hero");
     const intro = byId("intro");
-    const introKey = "goodminton-2026-intro";
-    let seenIntro = false;
     let introLimit;
-    try { seenIntro = sessionStorage.getItem(introKey) === "1"; } catch {}
 
     function finishIntro(returnFocus = false) {
       const focusInside = intro.contains(document.activeElement);
@@ -451,12 +448,11 @@
     }
     function openIntro() {
       if (intro.hidden || intro.classList.contains("opening")) return;
-      try { sessionStorage.setItem(introKey, "1"); } catch {}
       intro.classList.add("opening");
       celebrate(intro.querySelector(".seal"));
       introLimit = setTimeout(finishIntro, 1150);
     }
-    if (motion.matches && !seenIntro) {
+    if (motion.matches) {
       intro.querySelector(".intro-stage").addEventListener("click", openIntro);
       document.addEventListener("focusin", (event) => {
         if (!intro.hidden && !intro.contains(event.target)) finishIntro();
