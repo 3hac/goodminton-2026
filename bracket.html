@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodminton 2026 · Sơ đồ thi đấu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<main id="goodminton-2026">
+  <header class="gm-hero">
+    <h1><img src="assets/header.jpg" srcset="assets/header-small.jpg 1100w, assets/header.jpg 2200w" sizes="(max-width: 1100px) 100vw, 1100px" width="2200" height="417" alt="Goodminton 2026 · 8 đội · 14 trận"></h1>
+  </header>
+  <div class="gm-content">
+    <div class="gm-toolbar">
+      <p id="intro">Điền tên đội ở Vòng 1. Đội tự chuyển nhánh sau khi bạn nhập tỉ số.</p>
+      <div class="gm-format" id="format" hidden role="group" aria-label="Số đội">
+        <span>Số đội</span>
+        <button type="button" data-format="8">8 đội</button>
+        <button type="button" data-format="7">7 đội</button>
+      </div>
+      <a href="invitation.html">Thư mời</a>
+      <div class="gm-legend" aria-label="Chú thích mũi tên">
+        <span data-route="win">Nhánh thắng</span>
+        <span data-route="loss">Nhánh thua</span>
+      </div>
+    </div>
+    <section class="gm-live" id="live" hidden>
+      <p id="liveStatus" class="gm-live-status"></p>
+      <div class="gm-live-actions" id="localActions" hidden>
+        <button type="button" id="goLive">Chia sẻ trực tiếp cho mọi người xem</button>
+        <a id="openLive" hidden>Mở sơ đồ trực tiếp đang có</a>
+      </div>
+      <div class="gm-live-links" id="liveLinks" hidden>
+        <label for="viewLink">Link xem — gửi cho mọi người</label>
+        <div class="gm-live-link"><input id="viewLink" readonly><button type="button" data-copy="viewLink">Sao chép</button></div>
+        <label for="editLink">Link sửa — chỉ giữ cho mình, mở trên máy khác để sửa tiếp</label>
+        <div class="gm-live-link"><input id="editLink" readonly><button type="button" data-copy="editLink">Sao chép</button></div>
+      </div>
+    </section>
+    <div class="gm-board">
+      <svg class="gm-lines" aria-hidden="true"></svg>
+    </div>
+    <footer class="gm-rule">Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. Hai đội thua bán kết tranh hạng 3.</footer>
+  </div>
+</main>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #142741; background: #e8f0f5; font: 15px/1.4 "Segoe UI", Arial, sans-serif; }
+  #goodminton-2026 {
+    --gm-win: #117861;
+    --gm-loss: #bd3c65;
+    --gm-bronze: #9a4f2a;
+    --gm-gold: #a87518;
+    --gm-gap: clamp(28px, 4.2vw, 72px);
+    max-width: 1660px;
+    margin: clamp(0px, 2vw, 32px) auto;
+    background: #f3f8fb;
+    box-shadow: 0 16px 54px #203d561a;
+    overflow: hidden;
+  }
+  .gm-hero { position: relative; isolation: isolate; overflow: hidden; border-top: 6px solid #ffc928; border-bottom: 2px solid #5cc8ff; background: #0a2fa8; }
+  .gm-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url(assets/header-wide-small.jpg) center / auto 100% no-repeat;
+    background-image: image-set(url(assets/header-wide-small.jpg) 1x, url(assets/header-wide.jpg) 2x);
+    image-rendering: auto;
+  }
+  .gm-hero h1 { margin: 0; }
+  .gm-hero img {
+    display: block;
+    width: 100%;
+    max-width: 1100px;
+    height: auto;
+    margin-inline: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  @media (max-width: 1100px) { .gm-hero img { -webkit-mask-image: none; mask-image: none; } }
+  .gm-content { padding: 0 clamp(16px, 3.5vw, 54px) 20px; }
+  .gm-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem 1.25rem; padding: 17px 0; border-bottom: 1px solid #d7e4ee; }
+  .gm-toolbar p, .gm-legend { margin: 0; color: #486278; font-size: .83rem; }
+  .gm-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .gm-legend span { padding: 5px 0; color: #142741; font-weight: 650; }
+  .gm-legend [data-route="win"]::before, .gm-legend [data-route="loss"]::before { content: ""; display: inline-block; width: 1rem; margin-right: .4rem; vertical-align: middle; border-top: 2px solid var(--gm-win); }
+  .gm-legend [data-route="loss"]::before { border-top: 2px dashed var(--gm-loss); }
+  .gm-route-help { flex-basis: 100%; }
+  .gm-live { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid #d7e4ee; }
+  .gm-live[hidden] { display: none; }
+  .gm-live-status { margin: 0; color: #486278; font-size: .88rem; }
+  .gm-live-status[data-mode="live"]::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: #1fb26b; vertical-align: .05rem; }
+  .gm-live-status[data-error="true"] { color: var(--gm-loss); font-weight: 650; }
+  .gm-live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .gm-live-actions[hidden], .gm-live-links[hidden], .gm-live a[hidden] { display: none; }
+  .gm-live button { cursor: pointer; border: 0; border-radius: 7px; padding: 8px 14px; font: 700 .85rem "Segoe UI", Arial, sans-serif; color: #142741; background: #ffc928; }
+  .gm-live button:hover { background: #ffd54f; }
+  .gm-live button:disabled { opacity: .5; cursor: wait; }
+  .gm-live a { color: #0a2fa8; font-weight: 650; font-size: .88rem; }
+  .gm-live-links { display: grid; gap: 4px; max-width: 760px; }
+  .gm-live-links label { margin-top: 4px; color: #486278; font-size: .8rem; font-weight: 650; }
+  .gm-live-link { display: flex; gap: 6px; }
+  .gm-live-link input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #c9d9e6; border-radius: 6px; background: #fff; color: #142741; font: inherit; font-size: .8rem; }
+  .gm-row input[readonly] { background: #fff; border-color: #e2eaf1; }
+  .gm-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gm-gap); padding-top: 21px; }
+  .gm-round { min-width: 0; position: relative; }
+  .gm-round h2 { margin: 0 0 13px; padding: 0 0 8px; border-bottom: 2px solid #bfd2e2; font-size: .86rem; font-weight: 800; text-transform: uppercase; letter-spacing: .085em; }
+  .gm-stack { display: grid; gap: 12px; }
+  .gm-match {
+    --gm-accent: var(--gm-win);
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid #d5e2ec;
+    border-left: 3px solid var(--gm-accent);
+    border-radius: 9px;
+    background: #fff;
+    box-shadow: 0 3px 9px #183e6510;
+  }
+  .gm-match[data-kind="loss"] { --gm-accent: var(--gm-loss); }
+  .gm-match[data-kind="final"] { --gm-accent: var(--gm-gold); }
+  .gm-match[data-kind="bronze"] { --gm-accent: var(--gm-bronze); }
+  .gm-match:focus-within { box-shadow: 0 0 0 2px #67a8c546; }
+  .gm-title { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; margin-bottom: 6px; color: #142741; font-size: .92rem; font-weight: 800; }
+  .gm-group { font-size: .69rem; font-weight: 650; color: var(--gm-accent); }
+  .gm-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.35rem; gap: 5px; align-items: center; }
+  .gm-row + .gm-row { margin-top: 4px; }
+  .gm-row input {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    height: 32px;
+    padding: 4px 6px;
+    border: 1px solid #b8cddd;
+    border-radius: 5px;
+    background: #f7fafc;
+    color: #142741;
+    font: inherit;
+    font-size: .85rem;
+  }
+  .gm-row input::placeholder { color: #567087; opacity: 1; }
+  .gm-row input:focus-visible { outline: 2px solid #267da4; outline-offset: 1px; }
+  .gm-row .gm-score { padding-inline: 1px; text-align: center; background: #eaf3fa; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .gm-row .gm-score:disabled { border-color: #e2eaf1; background: #f0f4f7; }
+  .gm-row[data-winner="true"] .gm-score { background: #dff5e9; color: #08614c; border-color: #9acfb8; }
+  .gm-row[data-winner="true"] .gm-participant { color: #08614c; font-weight: 750; }
+  .gm-team { display: block; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #142741; font-size: .88rem; font-weight: 750; }
+  .gm-team[data-pending="true"] { padding: 0; color: #536b82; font-size: .8rem; font-weight: 400; }
+  .gm-result { display: block; margin-top: 7px; padding: 3px 6px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .71rem; font-weight: 700; }
+  .gm-result:empty { display: none; }
+  .gm-result[data-award="out"], .gm-result[data-tied="true"] { color: #932348; background: #fbe7ee; }
+  .gm-result[data-award="place"] { color: #5c3a09; background: #ffe09a; text-align: center; }
+  .gm-match[data-kind="bronze"] .gm-result[data-award="place"] { color: #783d23; background: #f7e4d7; }
+  .gm-rule { margin-top: 20px; padding-top: 12px; border-top: 1px solid #d7e4ee; color: #486278; font-size: .82rem; }
+  .gm-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gm-lines .gm-edge { color: var(--gm-win); }
+  .gm-lines .gm-edge[data-kind="loss"] { color: var(--gm-loss); }
+  .gm-lines .gm-halo { stroke: #f7f9fc; }
+  .gm-lines .gm-edge { transition: opacity .15s; }
+  .gm-lines[data-focus] .gm-edge { opacity: .14; }
+  .gm-lines[data-focus] .gm-edge.is-active { opacity: 1; }
+  .gm-lines .gm-edge.is-active .gm-stroke { stroke-width: 2.6; }
+  .gm-format { display: flex; align-items: center; gap: 6px; }
+  .gm-format[hidden] { display: none; }
+  .gm-format span { color: #5d6f85; font-size: .82rem; margin-right: 2px; }
+  .gm-format button { cursor: pointer; border: 1px solid #cfdbe7; border-radius: 999px; padding: 6px 12px; background: #fff; color: #0b2a8f; font: 700 .9rem/1 var(--gm-display); letter-spacing: .05em; text-transform: uppercase; }
+  .gm-format button[aria-pressed="true"] { background: #0b2a8f; border-color: #0b2a8f; color: #fff; }
+  .gm-format button[data-confirm] { background: #fdebf0; border-color: #f4c3d1; color: #c23a5e; text-transform: none; letter-spacing: 0; font-family: "Be Vietnam Pro", sans-serif; font-size: .78rem; }
+  .gm-match[data-bye] { border-style: dashed; border-left-style: solid; border-left-color: #8a9bb0; background: #f4f7fb; }
+  .gm-match[data-bye] .gm-match-name { color: #4c5f76; }
+  .gm-match[data-bye] .gm-result { color: #4c5f76; background: #e7edf4; }
+  .gm-drawbox { display: grid; gap: 6px; margin-top: 8px; }
+  .gm-drawbox[hidden] { display: none; }
+  .gm-drawbox button { cursor: pointer; border: 0; border-radius: 8px; padding: 8px 10px; background: #ffc928; color: #0f1f38; box-shadow: 0 2px 0 #e8ad00; font: 700 .92rem/1 var(--gm-display); letter-spacing: .05em; text-transform: uppercase; }
+  .gm-drawbox button:hover { background: #ffd34d; }
+  .gm-drawbox small { color: #5d6f85; font-size: .76rem; line-height: 1.35; }
+  .gm-match.is-linked { box-shadow: 0 0 0 2px #1d4fd855, 0 6px 16px #12305a14; }
+  @media (min-width: 900px) {
+    .gm-stack { grid-template-rows: repeat(4, minmax(150px, auto)); gap: 0; }
+    .gm-match { align-self: start; grid-row: var(--gm-row); }
+    .gm-round:nth-of-type(3) .gm-stack { padding-top: 28px; }
+    .gm-round:nth-of-type(5) .gm-stack { padding-top: 42px; }
+  }
+  @media (max-width: 899px) {
+    .gm-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 21px; }
+    .gm-lines { display: none; }
+    .gm-legend { display: none; }
+  }
+  @media (pointer: coarse) {
+    .gm-row input { min-height: 44px; font-size: 1rem; }
+    .gm-row { grid-template-columns: minmax(0, 1fr) 44px; }
+    @media (min-width: 900px) {
+      .gm-stack { grid-template-rows: repeat(4, minmax(174px, auto)); }
+    }
+  }
+
+  /* Typography and finish shared with the draw pages */
+  body {
+    color: #0f1f38;
+    background: #e7edf4 radial-gradient(1400px 520px at 50% -140px, #d6e2f1, transparent);
+    font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #goodminton-2026 {
+    --gm-navy: #0b2a8f;
+    --gm-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    --gm-win: #0f7a5f;
+    --gm-loss: #c23a5e;
+    background: #f7f9fc;
+    border-radius: clamp(0px, 1.2vw, 16px);
+    box-shadow: 0 24px 60px #12305a1f;
+  }
+  .gm-hero { border-top-width: 5px; border-bottom-width: 3px; }
+  .gm-toolbar { padding: 20px 0 16px; }
+  .gm-toolbar p { color: #5d6f85; font-size: .88rem; }
+  .gm-legend span { font: 700 .92rem/1 var(--gm-display); letter-spacing: .06em; text-transform: uppercase; }
+  .gm-round h2 { color: var(--gm-navy); border-bottom: 3px solid #c9d8ea; font: 800 1.12rem/1 var(--gm-display); letter-spacing: .12em; }
+  .gm-match { padding: 10px 11px; border-color: #d9e3ee; border-left-width: 4px; border-radius: 11px; box-shadow: 0 1px 2px #12305a0f, 0 6px 16px #12305a0d; }
+  .gm-title { margin-bottom: 8px; }
+  .gm-match-name { color: #0f1f38; font: 800 1.15rem/1 var(--gm-display); letter-spacing: .04em; text-transform: uppercase; }
+  .gm-group { font: 700 .8rem/1 var(--gm-display); letter-spacing: .08em; text-transform: uppercase; }
+  .gm-row input { border-color: #cfdbe7; border-radius: 7px; font-family: "Be Vietnam Pro", "Segoe UI", sans-serif; font-weight: 500; }
+  .gm-row input:focus-visible { outline: none; border-color: #1d4fd8; box-shadow: 0 0 0 3px #1d4fd826; }
+  .gm-row .gm-score { padding-inline: 0; color: var(--gm-navy); font: 700 1.2rem/1 var(--gm-display); }
+  .gm-row[data-winner="true"] .gm-score { color: #08614c; }
+  .gm-team { font-weight: 600; }
+  .gm-team[data-pending="true"] { color: #6a7d92; font-style: italic; }
+  .gm-result { padding: 4px 8px; border-radius: 6px; font: 700 .82rem/1.2 var(--gm-display); letter-spacing: .06em; text-transform: uppercase; }
+  .gm-rule { color: #5d6f85; }
+  .gm-live { gap: 12px; padding: 16px 0; }
+  .gm-live-status { color: #33475f; font-weight: 500; }
+  .gm-live button { border-radius: 9px; padding: 10px 18px; font: 700 .98rem/1 var(--gm-display); letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 2px 0 #e8ad00; transition: transform .12s, background .15s; }
+  .gm-live button:hover { transform: translateY(-1px); }
+  .gm-live-links { padding: 14px 16px; border: 1px solid #d9e3ee; border-radius: 12px; background: #fff; }
+  .gm-live-links label { color: #0f1f38; font: 700 .9rem/1.2 var(--gm-display); letter-spacing: .05em; text-transform: uppercase; }
+  .gm-live-link input { padding: 8px 10px; border-color: #cfdbe7; border-radius: 8px; background: #f4f7fb; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="bracket-store.js"></script>
+<script>
+(() => {
+  const root = document.getElementById('goodminton-2026');
+  const board = root.querySelector('.gm-board');
+  const lines = root.querySelector('.gm-lines');
+  // A fixture is a match (two rows, scores) or a bye card (one row, no score). Sources name the match
+  // and which of its teams feeds a row: '5w' winner of match 5, '7l' loser, 'b1w' the team on bye card b1.
+  // 'D0'..'D2' are the round-2 bye draw in the 7-team format: the losers of matches 1-3 in drawn order.
+  const FORMATS = {
+    8: {
+      rule: 'Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. Hai đội thua bán kết tranh hạng 3.',
+      rounds: [
+        ['Vòng 1', [{id: '1', pos: 1, slots: [0, 1]}, {id: '2', pos: 2, slots: [2, 3]}, {id: '3', pos: 3, slots: [4, 5]}, {id: '4', pos: 4, slots: [6, 7]}]],
+        ['Vòng 2', [{id: '5', pos: 1, src: ['1w', '2w'], group: 'Nhóm 1–0'},
+          {id: '6', pos: 2, src: ['1l', '2l'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'},
+          {id: '7', pos: 3, src: ['3w', '4w'], group: 'Nhóm 1–0'},
+          {id: '8', pos: 4, src: ['3l', '4l'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'}]],
+        ['Vòng 3', [{id: '9', pos: 2, src: ['7l', '6w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true},
+          {id: '10', pos: 3, src: ['5l', '8w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true}]],
+        ['Bán kết', [{id: '11', pos: 1, src: ['5w', '9w']}, {id: '12', pos: 4, src: ['7w', '10w']}]],
+        ['Chung kết', [{id: '14', pos: 2, src: ['11w', '12w'], group: 'Chung kết', award: 'Vô địch', kind: 'final'},
+          {id: '13', pos: 3, src: ['11l', '12l'], group: 'Tranh hạng 3', award: 'Hạng 3', kind: 'bronze'}]]
+      ]
+    },
+    7: {
+      rule: 'Vòng 1–3 · Thắng 2 trận vào bán kết, thua 2 trận bị loại. 2 lượt miễn đấu do bốc thăm, tính như một trận thắng. Hai đội thua bán kết tranh hạng 3.',
+      rounds: [
+        ['Vòng 1', [{id: '1', pos: 1, slots: [0, 1]}, {id: '2', pos: 2, slots: [2, 3]}, {id: '3', pos: 3, slots: [4, 5]},
+          {id: 'b1', pos: 4, slots: [6], bye: true, group: 'Bốc thăm', award: 'Được vào thẳng Nhóm 1–0'}]],
+        ['Vòng 2', [{id: '4', pos: 1, src: ['1w', '2w'], group: 'Nhóm 1–0'},
+          {id: '6', pos: 2, src: ['D0', 'D1'], group: 'Nhóm 0–1', award: 'Loại · 0–2', out: true, kind: 'loss'},
+          {id: 'b2', pos: 3, src: ['D2'], bye: true, draw: true, group: 'Bốc thăm', award: 'Được vào thẳng Nhóm 1–1', kind: 'loss'},
+          {id: '5', pos: 4, src: ['3w', 'b1w'], group: 'Nhóm 1–0'}]],
+        ['Vòng 3', [{id: '7', pos: 2, src: ['4l', 'b2w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true},
+          {id: '8', pos: 3, src: ['5l', '6w'], group: 'Nhóm 1–1', award: 'Loại · 1–2', out: true}]],
+        ['Bán kết', [{id: '9', pos: 1, src: ['4w', '8w']}, {id: '10', pos: 4, src: ['5w', '7w']}]],
+        ['Chung kết', [{id: '12', pos: 2, src: ['9w', '10w'], group: 'Chung kết', award: 'Vô địch', kind: 'final'},
+          {id: '11', pos: 3, src: ['9l', '10l'], group: 'Tranh hạng 3', award: 'Hạng 3', kind: 'bronze'}]]
+      ]
+    }
+  };
+  const matches = new Map();
+  const names = Array(8).fill('');
+  let nameInputs = [];
+  let scores = {};
+  let format = 8, draw2 = null, outcomesNow = {};
+  let readOnly = false, live = null, lastSent = null, saveTimer = null;
+  const $ = id => document.getElementById(id);
+  function element(tag, className, label) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (label) node.textContent = label;
+    return node;
+  }
+  function parseSource(code) {
+    if (code[0] === 'D') {
+      const m = draw2?.[+code.slice(1)];
+      return m ? {m: String(m), r: 'l'} : null;
+    }
+    return {m: code.slice(0, -1), r: code.slice(-1)};
+  }
+  function build(next) {
+    format = next;
+    board.querySelectorAll('.gm-round').forEach(node => node.remove());
+    matches.clear();
+    nameInputs = [];
+    root.querySelector('.gm-rule').textContent = FORMATS[format].rule;
+    for (const [round, fixtures] of FORMATS[format].rounds) {
+      const section = element('section', 'gm-round');
+      const stack = element('div', 'gm-stack');
+      section.append(element('h2', '', round), stack);
+      board.append(section);
+      for (const fx of fixtures) {
+        const card = element('div', 'gm-match');
+        card.style.setProperty('--gm-row', fx.pos);
+        if (fx.kind) card.dataset.kind = fx.kind;
+        if (fx.bye) card.dataset.bye = '';
+        const heading = element('strong', 'gm-title');
+        heading.append(element('span', 'gm-match-name', fx.bye ? 'Miễn đấu' : 'Trận ' + fx.id));
+        if (fx.group) heading.append(element('span', 'gm-group', fx.group));
+        card.append(heading);
+        const teams = [], fields = [], rows = [];
+        const count = fx.bye ? 1 : 2;
+        for (let side = 0; side < count; side++) {
+          const row = element('div', 'gm-row');
+          const team = fx.slots ? element('input', 'gm-participant') : element('span', 'gm-team gm-participant');
+          if (fx.slots) {
+            const slot = fx.slots[side];
+            team.placeholder = 'Đội ' + (slot + 1);
+            team.setAttribute('aria-label', 'Tên đội ' + (slot + 1));
+            team.maxLength = 60;
+            team.readOnly = readOnly;
+            team.value = names[slot];
+            nameInputs[slot] = team;
+            team.addEventListener('input', () => {
+              names[slot] = team.value;
+              refresh();
+              save();
+            });
+          }
+          row.append(team);
+          if (!fx.bye) {
+            const field = element('input', 'gm-score');
+            field.inputMode = 'numeric';
+            field.maxLength = 3;
+            field.placeholder = '–';
+            field.setAttribute('aria-label', 'Tỉ số trận ' + fx.id + ', đội ' + (side + 1));
+            field.addEventListener('input', () => {
+              field.value = field.value.replace(/[^0-9]/g, '');
+              scores[fx.id] = { pair: matches.get(fx.id).pair, values: fields.map(input => input.value) };
+              refresh();
+              save();
+            });
+            fields.push(field);
+            row.append(field);
+          } else {
+            row.style.gridTemplateColumns = '1fr';
+          }
+          teams.push(team);
+          rows.push(row);
+          card.append(row);
+        }
+        const result = element('span', 'gm-result');
+        if (fx.out) result.dataset.award = 'out';
+        else if (fx.kind === 'final' || fx.kind === 'bronze') result.dataset.award = 'place';
+        result.setAttribute('aria-live', 'polite');
+        card.append(result);
+        let drawBox = null;
+        if (fx.draw) {
+          drawBox = element('div', 'gm-drawbox');
+          const button = element('button', '', 'Bốc thăm miễn đấu');
+          button.type = 'button';
+          button.addEventListener('click', startDraw2);
+          drawBox.append(button, element('small', '', ''));
+          card.append(drawBox);
+        }
+        stack.append(card);
+        matches.set(fx.id, {fx, card, teams, fields, rows, result, drawBox});
+        card.addEventListener('mouseenter', () => highlight(fx.id));
+        card.addEventListener('mouseleave', () => highlight(null));
+        observer?.observe(card);
+      }
+    }
+    root.querySelectorAll('[data-format]').forEach(button => {
+      button.setAttribute('aria-pressed', String(+button.dataset.format === format));
+      delete button.dataset.confirm;
+      button.textContent = button.dataset.format + ' đội';
+    });
+  }
+  function pendingText(code, parsed) {
+    if (!parsed) return 'Chờ bốc thăm';
+    if (parsed.m[0] === 'b') return 'Đội miễn đấu';
+    return (parsed.r === 'w' ? 'Thắng trận ' : 'Thua trận ') + parsed.m;
+  }
+  function refresh() {
+    const outcomes = {};
+    for (const [id, match] of matches) {
+      const fx = match.fx;
+      const parsed = fx.src?.map(parseSource);
+      const participants = fx.slots
+        ? [...fx.slots]
+        : parsed.map(src => src ? outcomes[src.m]?.[src.r === 'w' ? 0 : 1] : undefined);
+      const ready = participants.every(slot => slot !== undefined && names[slot].trim());
+      if (fx.src) {
+        match.teams.forEach((team, side) => {
+          team.textContent = participants[side] === undefined ? pendingText(fx.src[side], parsed[side]) : names[participants[side]].trim();
+          team.dataset.pending = participants[side] === undefined;
+          team.title = team.textContent;
+        });
+      }
+      if (fx.bye) {
+        if (ready) outcomes[id] = [participants[0]];
+        const label = ready ? fx.award : '';
+        if (match.result.textContent !== label) match.result.textContent = label;
+        match.result.title = label;
+        continue;
+      }
+      match.pair = ready ? participants.join(',') : '';
+      if (scores[id]?.pair !== match.pair) delete scores[id];
+      const values = scores[id]?.values ?? ['', ''];
+      match.fields.forEach((field, side) => {
+        field.disabled = !ready || readOnly;
+        if (field.value !== values[side]) field.value = values[side];
+      });
+      const complete = ready && values.every(value => value !== '');
+      const tied = complete && Number(values[0]) === Number(values[1]);
+      if (complete && !tied) {
+        outcomes[id] = Number(values[0]) > Number(values[1]) ? participants : [...participants].reverse();
+      }
+      match.rows.forEach((row, side) => {
+        row.dataset.winner = Boolean(outcomes[id] && outcomes[id][0] === participants[side]);
+      });
+      const awardSlot = outcomes[id]?.[fx.out ? 1 : 0];
+      const label = tied ? 'Cần tỉ số phân thắng thua'
+        : fx.award ? fx.award + (awardSlot === undefined ? '' : ' · ' + names[awardSlot].trim()) : '';
+      if (match.result.textContent !== label) match.result.textContent = label;
+      match.result.title = label;
+      match.result.dataset.tied = tied;
+    }
+    outcomesNow = outcomes;
+    for (const match of matches.values()) {
+      if (!match.drawBox) continue;
+      const losersKnown = ['1', '2', '3'].every(m => outcomes[m]);
+      const button = match.drawBox.querySelector('button'), note = match.drawBox.querySelector('small');
+      match.drawBox.hidden = Boolean(draw2);
+      button.hidden = !losersKnown || readOnly;
+      note.textContent = losersKnown
+        ? (readOnly ? 'Đang chờ ban tổ chức bốc thăm.' : '3 đội thua vòng 1 cùng quay: 2 đội đấu Trận 6, 1 đội được miễn đấu.')
+        : 'Bốc thăm khi Trận 1, 2, 3 có kết quả: 2 đội thua đấu Trận 6, 1 đội được miễn đấu.';
+    }
+  }
+  function startDraw2() {
+    const src = {};
+    const teams = ['1', '2', '3'].map(m => {
+      const name = names[outcomesNow[m][1]].trim();
+      src[name] = m;
+      return name;
+    });
+    try { localStorage.setItem('gm-bye-setup', JSON.stringify({ teams, target: { type: 'r2', bracket: live || 'local', src } })); } catch {}
+    location.href = 'match-draw.html?bye=1';
+  }
+  function drawLines() {
+    lines.replaceChildren();
+    if (!lines.getClientRects().length) return;
+    const bounds = lines.getBoundingClientRect();
+    const edges = [];
+    const columns = [...board.querySelectorAll('.gm-stack')].map(stack => stack.getBoundingClientRect().left - bounds.left);
+    for (const [id, match] of matches) {
+      match.fx.src?.forEach((code, side) => {
+        const parsed = parseSource(code);
+        if (!parsed) return;
+        const previous = matches.get(parsed.m);
+        const loss = parsed.r === 'l' || (previous.fx.bye && previous.fx.kind === 'loss');
+        const source = {from: parsed.m, loss};
+        const originRow = previous.rows[Math.min(parsed.r === 'w' ? 0 : 1, previous.rows.length - 1)].getBoundingClientRect();
+        const targetRow = match.rows[side].getBoundingClientRect();
+        const x1 = previous.card.getBoundingClientRect().right - bounds.left;
+        edges.push({
+          source,
+          target: id,
+          x1,
+          x2: match.card.getBoundingClientRect().left - bounds.left,
+          // Bend in the gap right after the source, so edges that skip a round run along the target row instead of through cards.
+          gutter: Math.min(...columns.filter(x => x > x1)),
+          y1: originRow.top + originRow.height / 2 - bounds.top,
+          y2: targetRow.top + targetRow.height / 2 - bounds.top
+        });
+      });
+    }
+    // Edges leaving into the same gap share one gutter.
+    const gutters = new Map();
+    for (const edge of edges) {
+      const key = Math.round(edge.gutter);
+      if (!gutters.has(key)) gutters.set(key, []);
+      gutters.get(key).push(edge);
+    }
+    const near = (a, b) => Math.abs(a - b) < 2;
+    for (const group of gutters.values()) {
+      // Where one edge leaves on the row another edge arrives at, nudge them apart so the lines never merge.
+      for (const edge of group) {
+        edge.start = group.some(other => other !== edge && near(other.y2, edge.y1)) ? edge.y1 - 5 : edge.y1;
+        edge.end = group.some(other => other !== edge && near(other.y1, edge.y2)) ? edge.y2 + 5 : edge.y2;
+      }
+      // Each vertical run gets its own lane. Try every lane order (a gap holds only a handful of runs)
+      // and keep the one with the fewest crossings, penalising horizontals that run end to end on almost
+      // the same row, which read as one line.
+      const vertical = group.filter(edge => !near(edge.start, edge.end));
+      const left = Math.max(...group.map(edge => edge.x1)) + 6;
+      const right = group[0].gutter - 12;
+      const laneX = i => left + (right - left) * (i + 1) / (vertical.length + 1);
+      const segments = edge => {
+        const bend = edge.bend ?? right;
+        return {
+          h: [[edge.start, edge.x1, bend], [edge.end, bend, edge.x2]],
+          v: near(edge.start, edge.end) ? null : [bend, Math.min(edge.start, edge.end), Math.max(edge.start, edge.end)]
+        };
+      };
+      const cost = () => {
+        let total = 0;
+        const parts = group.map(segments);
+        for (let i = 0; i < parts.length; i++) {
+          for (let j = 0; j < parts.length; j++) {
+            if (i === j) continue;
+            const v = parts[j].v;
+            for (const [y, xa, xb] of parts[i].h) {
+              if (v && y > v[1] + 1 && y < v[2] - 1 && v[0] > Math.min(xa, xb) + 1 && v[0] < Math.max(xa, xb) - 1) total += 1;
+              if (j > i) {
+                for (const [y2, xc, xd] of parts[j].h) {
+                  const gap = Math.max(Math.min(xa, xb), Math.min(xc, xd)) - Math.min(Math.max(xa, xb), Math.max(xc, xd));
+                  if (Math.abs(y - y2) < 14 && Math.abs(y - y2) > 0.5 && gap < 16) total += 0.6;
+                }
+              }
+            }
+          }
+        }
+        return total;
+      };
+      const permute = list => list.length <= 1 ? [list] : list.flatMap((item, i) => permute([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [item, ...rest]));
+      let best = vertical, bestCost = Infinity;
+      for (const order of vertical.length <= 6 ? permute(vertical) : [vertical]) {
+        order.forEach((edge, i) => { edge.bend = laneX(i); });
+        const total = cost();
+        if (total < bestCost - 1e-9) { bestCost = total; best = order; }
+      }
+      best.forEach((edge, i) => { edge.bend = laneX(i); });
+      for (const edge of group) if (edge.bend === undefined) edge.bend = right;
+    }
+    const svg = 'http://www.w3.org/2000/svg';
+    const pathFor = ({x1, x2, start, end, bend}) => {
+      const r = Math.min(7, Math.abs(end - start) / 2, bend - x1 - 2, x2 - 7 - bend);
+      if (r < 1) return `M ${x1 + 2} ${start} H ${bend} V ${end} H ${x2 - 7}`;
+      const dir = end > start ? 1 : -1;
+      return `M ${x1 + 2} ${start} H ${bend - r} Q ${bend} ${start} ${bend} ${start + dir * r}`
+        + ` V ${end - dir * r} Q ${bend} ${end} ${bend + r} ${end} H ${x2 - 7}`;
+    };
+    for (const edge of edges) {
+      const {source, target, x2, end} = edge;
+      const g = document.createElementNS(svg, 'g');
+      g.classList.add('gm-edge');
+      g.dataset.kind = source.loss ? 'loss' : 'win';
+      g.dataset.from = source.from;
+      g.dataset.to = target;
+      const d = pathFor(edge);
+      const halo = document.createElementNS(svg, 'path');
+      halo.classList.add('gm-halo');
+      halo.setAttribute('d', d);
+      halo.setAttribute('fill', 'none');
+      halo.setAttribute('stroke-width', '6');
+      const path = document.createElementNS(svg, 'path');
+      path.classList.add('gm-stroke');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', 'currentColor');
+      path.setAttribute('stroke-width', '1.7');
+      path.setAttribute('stroke-linejoin', 'round');
+      if (source.loss) path.setAttribute('stroke-dasharray', '4 3');
+      const arrow = document.createElementNS(svg, 'path');
+      arrow.setAttribute('d', `M ${x2 - 8} ${end - 3.5} L ${x2 - 2} ${end} L ${x2 - 8} ${end + 3.5} Z`);
+      arrow.setAttribute('fill', 'currentColor');
+      g.append(halo, path, arrow);
+      lines.append(g);
+    }
+    if (focused) highlight(focused);
+  }
+  let focused = null;
+  function highlight(id) {
+    focused = id;
+    if (id == null) {
+      delete lines.dataset.focus;
+      lines.querySelectorAll('.is-active').forEach(edge => edge.classList.remove('is-active'));
+      matches.forEach(match => match.card.classList.remove('is-linked'));
+      return;
+    }
+    lines.dataset.focus = id;
+    const linked = new Set([id]);
+    lines.querySelectorAll('.gm-edge').forEach(edge => {
+      const active = edge.dataset.from === id || edge.dataset.to === id;
+      edge.classList.toggle('is-active', active);
+      if (active) { linked.add(edge.dataset.from); linked.add(edge.dataset.to); }
+    });
+    matches.forEach((match, matchId) => match.card.classList.toggle('is-linked', matchId !== id && linked.has(matchId)));
+  }
+  function restore(state) {
+    if (Array.isArray(state?.names)) {
+      const next = state.format === 7 ? 7 : 8;
+      names.forEach((_, slot) => { names[slot] = state.names[slot] ?? ''; });
+      scores = state.scores ?? {};
+      draw2 = Array.isArray(state.draw2) ? state.draw2 : null;
+      if (next !== format) build(next);
+      nameInputs.forEach((input, slot) => { if (input && input.value !== names[slot]) input.value = names[slot]; });
+    }
+    refresh();
+    drawLines();
+  }
+  const snapshot = () => ({format, names: [...names], scores, draw2});
+  function save() {
+    const state = snapshot();
+    if (live) {
+      if (readOnly) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const current = snapshot();
+        lastSent = JSON.stringify(current);
+        GMBracket.save(live, current).catch(() => status('Không lưu được lên máy chủ. Kiểm tra mạng rồi nhập lại.', true));
+      }, 300);
+      return;
+    }
+    if (window.openai?.setWidgetState) {
+      window.openai.setWidgetState({privateContent: state}).catch(() => {});
+      return;
+    }
+    try { localStorage.setItem(root.id, JSON.stringify(state)); } catch {}
+  }
+  function status(text, error = false) {
+    $('live').hidden = false;
+    $('liveStatus').textContent = text;
+    $('liveStatus').dataset.error = error;
+  }
+  function setReadOnly(value) {
+    readOnly = value;
+    nameInputs.forEach(input => { if (input) input.readOnly = value; });
+    $('format').hidden = value;
+    refresh();
+  }
+  function startLocal() {
+    window.addEventListener('openai:set_globals', event => restore(event.detail.globals.widgetState?.privateContent));
+    let saved = window.openai?.widgetState?.privateContent;
+    if (!window.openai?.setWidgetState) {
+      try { saved = JSON.parse(localStorage.getItem(root.id)); } catch {}
+    }
+    restore(saved);
+    if (!window.GMBracket?.init()) return;
+    status('Sơ đồ này chỉ lưu trên máy bạn. Chia sẻ trực tiếp để mọi người cùng xem tên đội và tỉ số.');
+    $('localActions').hidden = false;
+    const last = GMBracket.last();
+    if (last && GMBracket.keyFor(last)) {
+      $('openLive').href = GMBracket.link(last);
+      $('openLive').hidden = false;
+    }
+    $('goLive').addEventListener('click', async () => {
+      $('goLive').disabled = true;
+      try {
+        const id = await GMBracket.create(snapshot());
+        location.href = GMBracket.link(id);
+      } catch (e) {
+        status('Không tạo được sơ đồ trực tiếp. Kiểm tra mạng rồi thử lại.', true);
+        $('goLive').disabled = false;
+      }
+    });
+  }
+  function startLive(id, keyFromLink) {
+    live = id;
+    setReadOnly(true);
+    $('intro').hidden = true;
+    if (!window.GMBracket?.init()) return status('Không kết nối được máy chủ. Tải lại trang để thử lại.', true);
+    if (keyFromLink) history.replaceState(null, '', GMBracket.link(id));
+    const key = keyFromLink || GMBracket.keyFor(id);
+    status('Đang tải sơ đồ…');
+    let editor = false, loaded = false;
+    const ready = () => {
+      if (!loaded) return;
+      $('liveStatus').dataset.mode = 'live';
+      status(editor
+        ? 'Bạn đang sửa sơ đồ trực tiếp. Tên đội và tỉ số bạn nhập sẽ hiện ngay cho mọi người.'
+        : 'Đang xem trực tiếp. Tên đội và tỉ số do ban tổ chức cập nhật.');
+    };
+    GMBracket.watch(id, state => {
+      if (state === undefined) return status('Mất kết nối tới máy chủ. Tải lại trang để thử lại.', true);
+      if (state === null) return status('Không tìm thấy sơ đồ này. Hỏi lại ban tổ chức để lấy link đúng.', true);
+      if (JSON.stringify(state) !== lastSent) restore(state);
+      loaded = true;
+      ready();
+    });
+    if (!key) return;
+    GMBracket.claim(id, key).then(() => {
+      editor = true;
+      setReadOnly(false);
+      $('viewLink').value = GMBracket.link(id);
+      $('editLink').value = GMBracket.link(id, key);
+      $('liveLinks').hidden = false;
+      ready();
+    }).catch(() => status('Link sửa không đúng nên bạn chỉ xem được sơ đồ này.', true));
+  }
+  root.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+    const input = $(button.dataset.copy);
+    try { await navigator.clipboard.writeText(input.value); button.textContent = 'Đã sao chép ✓'; }
+    catch { input.select(); button.textContent = 'Nhấn Ctrl+C'; }
+    setTimeout(() => { button.textContent = 'Sao chép'; }, 1600);
+  }));
+  root.querySelectorAll('[data-format]').forEach(button => button.addEventListener('click', () => {
+    const next = +button.dataset.format;
+    if (next === format || readOnly) return;
+    if (Object.keys(scores).length && !button.dataset.confirm) {
+      button.dataset.confirm = '1';
+      button.textContent = 'Bấm lần nữa: đổi và xoá tỉ số';
+      return;
+    }
+    scores = {};
+    draw2 = null;
+    build(next);
+    refresh();
+    drawLines();
+    save();
+  }));
+  const observer = new ResizeObserver(drawLines);
+  observer.observe(board);
+  build(8);
+  $('format').hidden = false;
+  const params = new URLSearchParams(location.search);
+  const liveId = params.get('b');
+  if (liveId && /^[a-z0-9]{4,20}$/.test(liveId)) startLive(liveId, params.get('k'));
+  else startLocal();
+  refresh();
+  drawLines();
+})();
+</script>
+</body>
+</html>

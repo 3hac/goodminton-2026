@@ -90,7 +90,7 @@ window.GMBracket = (() => {
         () => cb(undefined));
     },
     link(id, key) {
-      const url = new URL('./', location.href);
+      const url = new URL('bracket.html', location.href);
       url.search = '?b=' + id + (key ? '&k=' + key : '');
       return url.href;
     }

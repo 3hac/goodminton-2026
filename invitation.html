@@ -79,6 +79,8 @@
     .edition span { display: inline-block; padding: .14em .38em .2em; border-radius: 4px; background: linear-gradient(135deg, #ffe28c, var(--gold)); color: var(--text); }
     .invitation { max-width: 570px; margin: 22px auto 0; color: var(--muted); }
     .recipient { margin-bottom: 6px; color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+    .envelope-note { position: absolute; inset: auto 8% 7%; margin: 0; text-align: center; font-size: .8rem; font-weight: 600; color: #7a5410; overflow-wrap: anywhere; pointer-events: none; }
+    .opening .envelope-note { opacity: 0; transition: opacity .2s; }
     .content { display: grid; gap: 24px; padding: clamp(15px, 4vw, 40px); }
     .details, .program { display: grid; gap: 14px; }
     .details { grid-template-columns: 1fr 1fr; }
@@ -300,6 +302,7 @@
       <div class="intro-paper" aria-hidden="true"><img class="banner" src="assets/header-small.jpg" width="1100" height="209" alt=""></div>
       <div class="intro-pocket" aria-hidden="true"></div>
       <div class="intro-flap" aria-hidden="true"></div>
+      <p class="envelope-note" id="envelope-note" hidden></p>
       <button class="seal" type="button" aria-label="Mở thư mời"><img src="assets/shuttle.webp" width="44" height="33" alt=""></button>
     </div>
     <p class="intro-hint">Chạm vào phong thư để mở</p>
@@ -357,7 +360,7 @@
             <h2 class="section-title">Thể thức thi đấu</h2>
             <p class="format"><strong>8 đội · 14 trận.</strong> Qua vòng 1–3, thắng 2 trận vào bán kết, thua 2 trận bị loại. Hai đội thua bán kết tranh hạng 3.</p>
             <nav class="actions" aria-label="Các trang thi đấu">
-              <a class="button" href="index.html">Sơ đồ thi đấu</a>
+              <a class="button" href="bracket.html">Sơ đồ thi đấu</a>
             </nav>
           </section>
           <section class="equipment">
@@ -382,7 +385,11 @@
   <script>
     const byId = (id) => document.getElementById(id);
     const recipient = new URLSearchParams(location.search).get("to")?.trim();
-    if (recipient) byId("recipient").textContent = `Trân trọng kính mời: ${recipient}`;
+    if (recipient) {
+      byId("recipient").textContent = `Trân trọng kính mời: ${recipient}`;
+      byId("envelope-note").textContent = `Thân gửi: ${recipient}`;
+      byId("envelope-note").hidden = false;
+    }
 
     const starts = new Date("2026-12-09T18:00:00+07:00");
     const ends = new Date("2026-12-09T20:00:00+07:00");
