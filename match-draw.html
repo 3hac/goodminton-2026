@@ -48,7 +48,13 @@
           <button type="button" id="copyLink">Sao chép link</button>
         </div>
         <p class="gm-note">Gửi cùng <b>một</b> link này cho đại diện tất cả các đội.</p>
-        <h3 id="progressTitle">Kết quả</h3>
+        <div class="gm-result-head">
+          <h3 id="progressTitle">Kết quả</h3>
+          <button type="button" id="copyImage" class="gm-ghost">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+            <span>Sao chép ảnh</span>
+          </button>
+        </div>
         <div class="gm-table-wrap">
           <table class="gm-table">
             <thead><tr><th>Trận</th><th>Đội</th><th>Đội</th></tr></thead>
@@ -170,6 +176,10 @@
   .gm-table tbody tr:nth-child(even) td { background: var(--soft); }
   .gm-table td:first-child { color: var(--navy); font: 700 1.05rem/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
   .gm-table .empty { color: #a6b5c4; }
+  .gm-result-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .gm-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; background: #fff; color: var(--navy); border: 1.5px solid var(--navy); box-shadow: none; font-size: .95rem; }
+  .gm-ghost:hover { background: #eef3fc; }
+  .gm-ghost svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .gm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 
   #r2 { display: grid; gap: 18px; max-width: 560px; justify-self: center; width: 100%; }
@@ -209,6 +219,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="bracket-store.js"></script>
+<script src="results-image.js"></script>
 <script>
 (() => {
   const COLORS = ['#0b2a8f', '#0f7a5f', '#c23a5e', '#c48a12', '#1d6fb8', '#5b3fa0', '#d2642a', '#2d8a6e', '#b23a3a', '#3b5b92', '#8a6d1d', '#2f8a9b'];
@@ -530,22 +541,27 @@
         const tbody = $('progress');
         tbody.innerHTML = '';
         let done = 0;
+        resultRows = [];
         info.m.forEach(match => {
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.textContent = match;
           tr.append(td);
           const slots = slotsOf(info, match);
+          const row = [match];
           for (let k = 0; k < PER_MATCH; k++) {
             const cell = document.createElement('td');
             const name = slots[k] === undefined ? undefined : teamIn(slots[k]);
+            row.push(slots[k] === undefined ? null : name || '');
             if (name) { cell.textContent = name; done++; }
             else { cell.textContent = slots[k] === undefined ? '' : '—'; cell.className = 'empty'; }
             tr.append(cell);
           }
           tbody.append(tr);
+          resultRows.push(row);
         });
         $('progressTitle').textContent = `Kết quả · đã quay ${done}/${teams.length}`;
+        resultProgress = `Đã quay ${done}/${teams.length}`;
         const finished = done === teams.length;
         const target = info.target?.type === 'r2' ? info.target : null;
         let note;
@@ -591,6 +607,17 @@
       }
       $('make').disabled = false;
     });
+
+    let resultRows = [], resultProgress = '';
+    GMResultsImage.attach($('copyImage'), () => ({
+      eyebrow: 'BỐC THĂM · GOODMINTON 2026',
+      title: 'KẾT QUẢ BỐC THĂM TRẬN ĐẤU',
+      progress: resultProgress,
+      headers: ['TRẬN', 'ĐỘI', 'ĐỘI'],
+      widths: [.24, .38, .38],
+      rows: resultRows,
+      vs: true,
+    }), 'goodminton-boc-tham-tran.png', 'Kết quả bốc thăm trận · Goodminton 2026');
 
     $('copyLink').addEventListener('click', async () => {
       const btn = $('copyLink');
