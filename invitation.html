@@ -72,11 +72,14 @@
     .hero::before { left: 12px; border-left: 1px solid var(--gold); }
     .hero::after { right: 12px; border-right: 1px solid var(--gold); }
     .banner { display: block; width: 100%; height: auto; border: 1px solid #d69a0d; border-radius: 9px; box-shadow: 0 8px 25px #234e8240; }
-    .eyebrow { margin: 20px 0 9px; color: var(--royal); text-transform: uppercase; letter-spacing: .27em; font-size: .875rem; font-weight: 700; }
+    .eyebrow { margin: 20px 0 9px; color: var(--royal); text-transform: uppercase; letter-spacing: .27em; text-indent: .27em; font-size: .875rem; font-weight: 700; }
     h1 { font-size: clamp(2rem, 6.2vw, 4.75rem); font-weight: 800; }
     .title-line { display: block; }
-    .edition { display: block; margin-top: .28em; color: var(--amber-text); font-size: .53em; letter-spacing: .065em; }
-    .edition span { display: inline-block; padding: .14em .38em .2em; border-radius: 4px; background: linear-gradient(135deg, #ffe28c, var(--gold)); color: var(--text); }
+    .edition { display: flex; justify-content: center; align-items: center; gap: .42em; margin-top: .3em; font-size: .5em; line-height: 1; letter-spacing: .06em; }
+    .edition-badge, .edition-year { display: inline-flex; align-items: center; height: 1.5em; padding: .06em .42em 0; border-radius: 6px; }
+    .edition-badge { background: linear-gradient(135deg, #ffe28c, var(--gold)); color: var(--text); box-shadow: 0 4px 14px #e8ad0033; }
+    .edition-year { border: 2px solid var(--royal); color: var(--royal); }
+    .edition-sep { width: .55em; height: 3px; border-radius: 2px; background: var(--gold); }
     .invitation { max-width: 570px; margin: 22px auto 0; color: var(--muted); }
     .recipient { margin-bottom: 6px; color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
     .envelope-note { position: absolute; inset: auto 8% 7%; margin: 0; text-align: center; font-size: .8rem; font-weight: 600; color: #7a5410; overflow-wrap: anywhere; pointer-events: none; }
@@ -145,7 +148,8 @@
     h1 { font-size: clamp(2rem, 7.8vw, 5.2rem); text-shadow: 0 2px 18px #fff; }
     h1:focus { outline: none; }
     .title-part { display: inline-block; }
-    .edition span { position: relative; overflow: hidden; vertical-align: bottom; text-shadow: none; }
+    .edition-badge { position: relative; overflow: hidden; text-shadow: none; }
+    .edition-year { text-shadow: none; }
     .beam, .dust, .flight { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
     .beam { inset: -50% -35%; width: 170%; height: 200%; background: linear-gradient(110deg, transparent 39%, #fff4cc75 46%, #ffffffd9 50%, transparent 58%); }
     .flight { z-index: 1; }
@@ -158,7 +162,7 @@
     .edge { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; padding: 1px; pointer-events: none; z-index: -1; opacity: 0; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; transition: opacity .25s; }
     .edge::before { content: ""; position: absolute; width: 150vmax; height: 150vmax; left: 50%; top: 50%; translate: -50% -50%; background: conic-gradient(transparent 5%, var(--gold) 16%, var(--blue) 36%, transparent 50% 58%, var(--gold) 68%, var(--blue) 88%, transparent 95%); }
     .button { position: relative; isolation: isolate; overflow: hidden; }
-    .button::after, .edition span::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, #ffffff75, transparent 70%); transform: translateX(-110%); }
+    .button::after, .edition-badge::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, #ffffff75, transparent 70%); transform: translateX(-110%); }
     .ripple { position: absolute; width: 16px; height: 16px; border-radius: 50%; pointer-events: none; background: currentColor; }
     .countdown { background: #eef7fc; border: 1px solid var(--line); border-radius: 12px; gap: 14px; }
     .digits { flex-wrap: wrap; }
@@ -225,7 +229,7 @@
       .js .aurora { animation: drift 24s ease-in-out infinite alternate; }
       .js .beam { animation: sweep 10s ease-in-out infinite; }
       .js .flight > g { animation: shuttle 7s 1.1s linear both infinite; }
-      .js .edition span::after { animation: shimmer 5s 1.4s infinite both; }
+      .js .edition-badge::after { animation: shimmer 5s 1.4s infinite both; }
       .hero-ready .eyebrow, .hero-ready .title-part, .hero-ready .edition, .hero-ready .invitation { animation: title-in .7s var(--delay, 0ms) cubic-bezier(.2,.7,.25,1) backwards; }
       .hero-ready .title-part::after { content: attr(data-glow) / ""; position: absolute; inset: 0; color: #65a8e4; filter: blur(7px); pointer-events: none; animation: title-glow .7s var(--delay) ease-out both; }
       .title-part { position: relative; }
@@ -273,7 +277,7 @@
       .backdrop, .beam, .dust, .flight, .edge, .confetti, .intro, .ripple, .flip-leaf { display: none !important; }
       *, *::before, *::after { animation: none !important; transition: none !important; transform: none !important; }
       html:has(.intro:not([hidden])) { overflow: visible; }
-      .title-part::after, .edition span::after { display: none; }
+      .title-part::after, .edition-badge::after { display: none; }
       .js .timeline[data-tracking] li:not(.lit)::before { opacity: 1; }
     }
   </style>
@@ -317,7 +321,7 @@
       </svg>
       <img class="banner" src="assets/header.jpg" srcset="assets/header-small.jpg 1100w, assets/header.jpg 2200w" sizes="(max-width: 992px) 90vw, 874px" width="2200" height="417" alt="">
       <p class="eyebrow">Thư mời</p>
-      <h1 id="event-title" tabindex="-1"><span class="title-line"><span class="title-part" data-glow="GIẢI CẦU LÔNG" style="--delay:75ms">GIẢI CẦU LÔNG</span> <span class="title-part" data-glow="GOODMINTON" style="--delay:155ms">GOODMINTON</span></span> <span class="edition" style="--delay:235ms"><span>LẦN THỨ 2</span> — 2026</span></h1>
+      <h1 id="event-title" tabindex="-1"><span class="title-line"><span class="title-part" data-glow="GIẢI CẦU LÔNG" style="--delay:75ms">GIẢI CẦU LÔNG</span> <span class="title-part" data-glow="GOODMINTON" style="--delay:155ms">GOODMINTON</span></span> <span class="edition" style="--delay:235ms"><span class="edition-badge">LẦN THỨ 2</span><span class="edition-sep" aria-hidden="true"></span><span class="edition-year">2026</span></span></h1>
       <div class="invitation" style="--delay:310ms">
         <p class="recipient" id="recipient">Trân trọng kính mời bạn</p>
         <p>Hân hạnh đón bạn đến dự giải cầu lông Goodminton 2026. Hẹn gặp bạn trên sân để cùng thi đấu, cổ vũ và chia sẻ niềm vui sau mỗi trận cầu!</p>
