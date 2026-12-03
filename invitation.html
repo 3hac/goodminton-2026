@@ -324,7 +324,7 @@
       <h1 id="event-title" tabindex="-1"><span class="title-line"><span class="title-part" data-glow="GIẢI CẦU LÔNG" style="--delay:75ms">GIẢI CẦU LÔNG</span> <span class="title-part" data-glow="GOODMINTON" style="--delay:155ms">GOODMINTON</span></span> <span class="edition" style="--delay:235ms"><span class="edition-badge">LẦN THỨ 2</span><span class="edition-sep" aria-hidden="true"></span><span class="edition-year">2026</span></span></h1>
       <div class="invitation" style="--delay:310ms">
         <p class="recipient" id="recipient">Trân trọng kính mời bạn</p>
-        <p>Hân hạnh đón bạn đến dự giải cầu lông Goodminton 2026. Hẹn gặp bạn trên sân để cùng thi đấu, cổ vũ và chia sẻ niềm vui sau mỗi trận cầu!</p>
+        <p>Hân hạnh đón <span class="you">bạn</span> đến dự giải cầu lông Goodminton 2026. Hẹn gặp <span class="you">bạn</span> trên sân để cùng thi đấu, cổ vũ và chia sẻ niềm vui sau mỗi trận cầu!</p>
       </div>
     </header>
     <div class="content">
@@ -388,6 +388,7 @@
     const recipient = new URLSearchParams(location.search).get("to")?.trim();
     if (recipient) {
       byId("recipient").textContent = `Trân trọng kính mời: ${recipient}`;
+      document.querySelectorAll(".you").forEach((word) => { word.textContent = recipient; });
       byId("envelope-note").textContent = `Thân gửi: ${recipient}`;
       byId("envelope-note").hidden = false;
     }
