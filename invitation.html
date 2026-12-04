@@ -230,10 +230,10 @@
       .js .beam { animation: sweep 10s ease-in-out infinite; }
       .js .flight > g { animation: shuttle 7s 1.1s linear both infinite; }
       .js .edition-badge::after { animation: shimmer 5s 1.4s infinite both; }
-      .hero-ready .eyebrow, .hero-ready .title-part, .hero-ready .edition, .hero-ready .invitation { animation: title-in .7s var(--delay, 0ms) cubic-bezier(.2,.7,.25,1) backwards; }
-      .hero-ready .title-part::after { content: attr(data-glow) / ""; position: absolute; inset: 0; color: #65a8e4; filter: blur(7px); pointer-events: none; animation: title-glow .7s var(--delay) ease-out both; }
+      .hero-ready .eyebrow, .hero-ready .title-part, .hero-ready .edition, .hero-ready .invitation { animation: title-in .7s calc(var(--delay, 0ms) + var(--lead, 0ms)) cubic-bezier(.2,.7,.25,1) backwards; }
+      .hero-ready .title-part::after { content: attr(data-glow) / ""; position: absolute; inset: 0; color: #65a8e4; filter: blur(7px); pointer-events: none; animation: title-glow .7s calc(var(--delay, 0ms) + var(--lead, 0ms)) ease-out both; }
       .title-part { position: relative; }
-      .entered { animation: enter .56s var(--delay, 0ms) cubic-bezier(.2,.7,.25,1) backwards; }
+      .entered { animation: enter .56s calc(var(--delay, 0ms) + var(--lead, 0ms)) cubic-bezier(.2,.7,.25,1) backwards; }
       .flip-leaf { animation: flip-top .22s ease-in both; }
       .flip-leaf[data-half="bottom"] { animation: flip-bottom .22s .22s ease-out both; }
       .flip-leaf[data-half="hold"] { animation: flip-hold .22s step-end both; }
@@ -440,18 +440,26 @@
     const hero = document.querySelector(".hero");
     const intro = byId("intro");
     let introLimit;
+    let revealVisible = () => {};
 
     function finishIntro(returnFocus = false) {
       const focusInside = intro.contains(document.activeElement);
       clearTimeout(introLimit);
       intro.hidden = true;
       hero.classList.add("hero-ready");
+      revealVisible();
       if (returnFocus || focusInside) byId("event-title").focus({ preventScroll: true });
     }
     function openIntro() {
       if (intro.hidden || intro.classList.contains("opening")) return;
       intro.classList.add("opening");
       celebrate(intro.querySelector(".seal"));
+      // Start the page's entrance now, held back until the envelope is fading, so the content never
+      // shows in full and then animates in a second time.
+      document.documentElement.style.setProperty("--lead", "760ms");
+      hero.classList.add("hero-ready");
+      revealVisible();
+      setTimeout(() => document.documentElement.style.removeProperty("--lead"), 2400);
       introLimit = setTimeout(finishIntro, 1150);
     }
     if (motion.matches) {
@@ -472,7 +480,7 @@
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver((entries) => {
         for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting || !intro.hidden) continue;
+          if (!isIntersecting || (!intro.hidden && !intro.classList.contains("opening"))) continue;
           if (motion.matches) target.classList.add("entered");
           observer.unobserve(target);
         }
@@ -481,15 +489,12 @@
         section.style.setProperty("--delay", `${index % 2 * 95}ms`);
         observer.observe(section);
       });
-      const observeAfterIntro = new MutationObserver(() => {
-        if (!intro.hidden) return;
-        reveals.forEach((section) => {
-          observer.unobserve(section);
-          observer.observe(section);
-        });
-        observeAfterIntro.disconnect();
+      // Sections already on screen were skipped while the envelope covered them; look at them again.
+      revealVisible = () => reveals.forEach((section) => {
+        if (section.classList.contains("entered")) return;
+        observer.unobserve(section);
+        observer.observe(section);
       });
-      if (!intro.hidden) observeAfterIntro.observe(intro, { attributeFilter: ["hidden"] });
     }
 
     const finePointer = matchMedia("(pointer: fine)");
