@@ -106,20 +106,20 @@ window.GMResultsImage = (() => {
     return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('blob')), 'image/png'));
   }
 
-  // button holds a <span> label; spec() returns the render options at click time, or null.
-  function attach(button, spec, fileName, shareTitle) {
+  // Hands a picture to the organizer from a button holding a <span> label. makeBlob() is called
+  // inside the click and returns a promise of the PNG, or null when there is nothing to show.
+  function deliver(button, makeBlob, fileName, shareTitle) {
     const label = button.querySelector('span');
     const idle = label.textContent;
     button.addEventListener('click', async () => {
-      const options = spec();
-      if (!options || !options.rows.length) return;
       const finish = text => {
         label.textContent = text;
         setTimeout(() => { label.textContent = idle; button.disabled = false; }, 2000);
       };
+      const blobPromise = makeBlob();
+      if (!blobPromise) return;
       button.disabled = true;
       label.textContent = 'Đang tạo ảnh…';
-      const blobPromise = render(options);
       if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
         try {
           const file = new File([await blobPromise], fileName, { type: 'image/png' });
@@ -151,5 +151,13 @@ window.GMResultsImage = (() => {
     });
   }
 
-  return { render, attach };
+  // spec() returns the render options at click time, or null.
+  function attach(button, spec, fileName, shareTitle) {
+    deliver(button, () => {
+      const options = spec();
+      return options && options.rows.length ? render(options) : null;
+    }, fileName, shareTitle);
+  }
+
+  return { render, attach, deliver };
 })();
